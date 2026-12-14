@@ -1,0 +1,92 @@
+/* Prompt cells: accent bar + "AI" in the execution-count gutter. */
+.jp-Notebook .jp-Cell.jp-ai-prompt {
+  box-shadow: inset 3px 0 0 var(--jp-brand-color1);
+}
+
+.jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputPrompt {
+  font-size: 0;
+}
+
+.jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputPrompt::after {
+  content: "AI";
+  font-size: var(--jp-ui-font-size1, 13px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--jp-brand-color1);
+}
+
+/* While the answer is being written the cell is busy, like a running cell. */
+.jp-Notebook .jp-Cell.jp-ai-prompt.jp-ai-prompt-busy .jp-InputPrompt::after {
+  content: "AI…";
+  animation: jp-ai-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes jp-ai-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* A prompt is prose, so do not render it in the code font. */
+.jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputArea-editor .cm-content {
+  font-family: var(--jp-ui-font-family);
+  font-size: var(--jp-ui-font-size1);
+}
+
+/* Prose, not code: no syntax colours. */
+.jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputArea-editor .cm-content span {
+  color: inherit !important;
+  font-style: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* Settings form: three columns shorter than a full dialog width. */
+.ai-notebook-form {
+  min-width: 440px;
+  max-width: 560px;
+}
+
+.ai-notebook-form-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 14px;
+  align-items: start;
+}
+
+.ai-notebook-form-label {
+  padding-top: 6px;
+  color: var(--jp-ui-font-color1);
+  font-size: var(--jp-ui-font-size1);
+}
+
+.ai-notebook-form-control input,
+.ai-notebook-form-control select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ai-notebook-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.ai-notebook-form-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-notebook-form-hint,
+.ai-notebook-form-note {
+  margin-top: 4px;
+  font-size: var(--jp-ui-font-size0);
+  color: var(--jp-ui-font-color2);
+}
+
+.ai-notebook-form-note {
+  margin-top: 16px;
+  word-break: break-word;
+}
+
+.ai-notebook-form-note.jp-mod-error {
+  color: var(--jp-error-color1);
+}

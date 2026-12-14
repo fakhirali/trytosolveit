@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.5.0", "hatch-jupyter-builder>=0.9.0", "jupyter-builder>=1.3.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ai-in-notebook"
+version = "0.1.0"
+description = "Solveit-style prompt cells for JupyterLab: notes, code and AI prompts in one notebook."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Fakhir Ali" }]
+keywords = ["jupyter", "jupyterlab", "ai", "notebook"]
+classifiers = [
+  "Framework :: Jupyter",
+  "Framework :: Jupyter :: JupyterLab",
+  "Framework :: Jupyter :: JupyterLab :: Extensions",
+  "Programming Language :: Python",
+]
+dependencies = ["jupyter_server>=2.0.0", "httpx>=0.27", "ddgs>=9.16"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Repository = "https://github.com/fakhirali/ai-in-notebook"
+
+[project.entry-points."jupyter_server.extension"]
+ai_in_notebook = "ai_in_notebook"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ai_in_notebook"]
+artifacts = ["ai_in_notebook/labextension/**"]
+
+[tool.hatch.build.targets.wheel.shared-data]
+"ai_in_notebook/labextension" = "share/jupyter/labextensions/ai-in-notebook"
+"install.json" = "share/jupyter/labextensions/ai-in-notebook/install.json"
+"jupyter_server_config.d/ai_in_notebook.json" = "etc/jupyter/jupyter_server_config.d/ai_in_notebook.json"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "ai_in_notebook/**",
+  "src/**",
+  "style/**",
+  "tests/**",
+  "docs/**",
+  "examples/**",
+  "scripts/**",
+  "jupyter_server_config.d/**",
+  "package.json",
+  "yarn.lock",
+  "tsconfig.json",
+  "install.json",
+  "pyproject.toml",
+  "README.md",
+  "LICENSE",
+]
+
+[tool.hatch.build.hooks.jupyter-builder]
+dependencies = ["hatch-jupyter-builder>=0.9.0"]
+build-function = "hatch_jupyter_builder.npm_builder"
+ensured-targets = ["ai_in_notebook/labextension/package.json"]
+skip-if-exists = ["ai_in_notebook/labextension/package.json"]
+
+[tool.hatch.build.hooks.jupyter-builder.build-kwargs]
+build_cmd = "build:prod"
+npm = ["jlpm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

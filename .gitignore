@@ -1,0 +1,15 @@
+.venv/
+node_modules/
+lib/
+tsconfig.tsbuildinfo
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.jupyter/
+.jupyter_ystore.db*
+build/
+dist/
+.yarn/
+*.ipynb
+!examples/*.ipynb
