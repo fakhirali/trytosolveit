@@ -26,6 +26,7 @@ import '../style/index.css';
 
 const PROMPT_CLASS = 'jp-ai-prompt';
 const BUSY_CLASS = 'jp-ai-prompt-busy';
+const QUEUED_CLASS = 'jp-ai-prompt-queued';
 
 /** The built-in cell type menu, extended with a Prompt entry below. */
 const CELL_TYPE_SELECT =
@@ -309,6 +310,9 @@ const running = new Map<string, AbortController>();
 /** Prompts run one at a time, like kernel executions: everything else waits. */
 let aiTail: Promise<void> = Promise.resolve();
 
+/** Prompt cells not finished yet, including ones waiting for their turn. */
+let promptRuns = 0;
+
 /**
  * The answer is written by the server, so the kernel itself is idle. Mark it
  * busy for the duration anyway, so the notebook shows one running execution
@@ -413,6 +417,8 @@ async function runPrompt(
   running.set(cellId, controller);
 
   // Join the queue behind any prompt already running, then take the slot.
+  const queued = promptRuns > 0;
+  promptRuns += 1;
   const previous = aiTail;
   let release: () => void = () => undefined;
   aiTail = new Promise<void>(resolve => {
@@ -420,6 +426,14 @@ async function runPrompt(
   });
 
   const code = cell.model as ICodeCellModel;
+  if (queued) {
+    cell.node.classList.add(QUEUED_CLASS);
+    try {
+      setOutput(cell, '_Queued…_');
+    } catch {
+      // The cell was deleted before its turn.
+    }
+  }
   const kernel = panel.sessionContext.session?.kernel as any;
   let restoreInterrupt: (() => void) | null = null;
   let interrupted = false;
@@ -432,6 +446,7 @@ async function runPrompt(
       return;
     }
 
+    cell.node.classList.remove(QUEUED_CLASS);
     code.executionState = 'running';
     cell.node.classList.add(BUSY_CLASS);
     stopBusy = markKernelBusy(kernel);
@@ -557,11 +572,13 @@ async function runPrompt(
   } finally {
     restoreInterrupt?.();
     stopBusy();
-    code.executionState = 'idle';
     cell.node.classList.remove(BUSY_CLASS);
+    code.executionState = 'idle';
     if (running.get(cellId) === controller) {
       running.delete(cellId);
+      cell.node.classList.remove(QUEUED_CLASS);
     }
+    promptRuns -= 1;
     release();
   }
 }
@@ -695,9 +712,11 @@ function withPrompt(
       return original(notebook, ...rest);
     }
     const start = notebook.activeCellIndex;
-    const ok = await runWithAI(app, notebook, cells, rest, runCells);
+    const done = runWithAI(app, notebook, cells, rest, runCells);
+    // Advance right away, like a normal run: the answer can stream into its
+    // cell while the next prompt is typed in the cell below.
     after(notebook, start);
-    return ok;
+    return done;
   };
 }
 
@@ -805,10 +824,19 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (!nb) {
           return;
         }
-        NotebookActions.insertBelow(nb);
+        const active = nb.activeCell;
+        // An empty code cell, such as the one Shift+Enter left below a prompt,
+        // becomes the prompt instead of leaving a gap.
+        const reuse =
+          active?.model.type === 'code' &&
+          meta(active).type !== 'prompt' &&
+          active.model.sharedModel.getSource().trim() === '';
+        if (!reuse) {
+          NotebookActions.insertBelow(nb);
+        }
         const cell = nb.activeCell;
         if (cell) {
-          setMeta(cell, { type: 'prompt' });
+          setMeta(cell, { ...meta(cell), type: 'prompt' });
           nb.mode = 'edit';
         }
       }
@@ -921,6 +949,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
     commands.addKeyBinding({
       command: 'ai-notebook:toggle-prompt',
       keys: ['P'],
+      selector: '.jp-Notebook.jp-mod-commandMode'
+    });
+
+    // Shift+P creates a prompt cell below, or turns an empty code cell there
+    // into one.
+    commands.addKeyBinding({
+      command: 'ai-notebook:insert-prompt',
+      keys: ['Shift P'],
       selector: '.jp-Notebook.jp-mod-commandMode'
     });
 

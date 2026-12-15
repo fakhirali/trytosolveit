@@ -84,7 +84,9 @@ skipped by the AI and by the kernel, and Shift+Enter still advances past it.
 Shift+Enter on a prompt always leaves a blank code cell right below it, active
 and in edit mode, so the next step is typed in a normal cell rather than in
 another prompt. If an empty code cell is already there, it is reused instead of
-inserting a duplicate.
+inserting a duplicate. The advance happens as soon as the run starts, not when
+the answer finishes, so the next prompt can be typed and queued while the
+current answer streams.
 
 ### One execution at a time
 
@@ -98,6 +100,9 @@ thinks. To make the notebook behave like it is running one cell:
   idle message;
 - prompts join a single `aiTail` promise, and every run path awaits it, so a
   code cell started during an answer queues and executes when it ends;
+- a prompt submitted while another is in flight shows a `jp-ai-prompt-queued`
+  class (dimmed **AI…**) and a *Queued…* output, then takes its turn when the
+  previous answer finishes;
 - `kernel.interrupt` is wrapped for the duration, so the Interrupt action
   aborts the fetch, marks the partial answer *Interrupted.*, and releases the
   queue.
@@ -215,7 +220,9 @@ resolves a key from `AI_NOTEBOOK_API_KEY`, `OPENCODE_API_KEY`,
 
 Commands:
 
-- `ai-notebook:insert-prompt` — insert a code cell tagged as a prompt.
+- `ai-notebook:insert-prompt` — insert a code cell tagged as a prompt below the
+  active cell, or turn an empty code cell into one. Bound to **Shift+P** in
+  command mode.
 - `ai-notebook:toggle-prompt` — mark any cell as a prompt; a markdown or raw
   cell becomes a code cell first, because the answer needs an output. Untagging
   leaves a plain code cell. The mark is dropped automatically when the cell

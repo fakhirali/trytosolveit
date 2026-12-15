@@ -27,6 +27,13 @@
   }
 }
 
+/* A prompt waiting for the one in flight to finish. */
+.jp-Notebook .jp-Cell.jp-ai-prompt.jp-ai-prompt-queued .jp-InputPrompt::after {
+  content: "AI…";
+  animation: none;
+  opacity: 0.45;
+}
+
 /* A prompt is prose, so do not render it in the code font. */
 .jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputArea-editor .cm-content {
   font-family: var(--jp-ui-font-family);

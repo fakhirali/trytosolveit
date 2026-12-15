@@ -58,8 +58,11 @@ variables, the saved form settings, the built-in defaults.
 
 Then in a notebook:
 
-1. Right-click a cell → **Insert AI prompt cell** (also in the palette under
-   **AI in Notebook**). It inserts a code cell tagged as a prompt.
+1. In command mode press **Shift+P** (or right-click a cell → **Insert AI
+   prompt cell**, also in the palette under **AI in Notebook**). It creates a
+   code cell tagged as a prompt below the current cell and puts it in edit mode.
+   If the current cell is an empty code cell, such as the one Shift+Enter just
+   left, it becomes the prompt instead.
 2. Or select any cell and press **P** to mark it as a prompt, like **M** marks
    markdown, or pick **Prompt** from the cell type menu in the toolbar. A
    markdown or raw cell turns into a code cell first, since the answer needs an
@@ -153,8 +156,12 @@ most every 80 ms. Re-running a prompt aborts its previous stream.
 While an answer runs the cell's gutter shows a pulsing **AI…**, the notebook's
 kernel indicator reads busy, and other cells wait: every run path queues behind
 the prompt in flight, so a code cell started mid-answer runs as soon as the
-answer ends. Interrupting the kernel (toolbar stop, Kernel menu) cancels the
-answer too, leaving the partial text marked *Interrupted.*
+answer ends. Shift+Enter on a prompt leaves a blank code cell below right away,
+so you can keep writing while the answer streams. Submit another prompt while
+one is running and it waits in line with a dimmed **AI…** gutter and
+*Queued…* output, then starts when the current answer finishes. Interrupting
+the kernel (toolbar stop, Kernel menu) cancels the answer too, leaving the
+partial text marked *Interrupted.*
 
 ## Develop
 

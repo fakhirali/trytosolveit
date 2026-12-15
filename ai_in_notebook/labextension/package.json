@@ -9,7 +9,7 @@
     "ai",
     "notebook"
   ],
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "author": "Fakhir Ali",
   "files": [
     "lib/**/*.{js,js.map,d.ts}"
@@ -49,7 +49,7 @@
     "extension": true,
     "outputDir": "ai_in_notebook/labextension",
     "_build": {
-      "load": "static/remoteEntry.b63ddbda59830f8c.js",
+      "load": "static/remoteEntry.bee0f807705e0e6d.js",
       "extension": "./extension"
     }
   }
