@@ -3,7 +3,7 @@ requires = ["hatchling>=1.5.0", "hatch-jupyter-builder>=0.9.0", "jupyter-builder
 build-backend = "hatchling.build"
 
 [project]
-name = "ai-in-notebook"
+name = "trytosolveit"
 version = "0.1.0"
 description = "Solveit-style prompt cells for JupyterLab: notes, code and AI prompts in one notebook."
 readme = "README.md"
@@ -23,23 +23,23 @@ dependencies = ["jupyter_server>=2.0.0", "httpx>=0.27", "ddgs>=9.16"]
 test = ["pytest>=7"]
 
 [project.urls]
-Repository = "https://github.com/fakhirali/ai-in-notebook"
+Repository = "https://github.com/fakhirali/trytosolveit"
 
 [project.entry-points."jupyter_server.extension"]
-ai_in_notebook = "ai_in_notebook"
+trytosolveit = "trytosolveit"
 
 [tool.hatch.build.targets.wheel]
-packages = ["ai_in_notebook"]
-artifacts = ["ai_in_notebook/labextension/**"]
+packages = ["trytosolveit"]
+artifacts = ["trytosolveit/labextension/**"]
 
 [tool.hatch.build.targets.wheel.shared-data]
-"ai_in_notebook/labextension" = "share/jupyter/labextensions/ai-in-notebook"
-"install.json" = "share/jupyter/labextensions/ai-in-notebook/install.json"
-"jupyter_server_config.d/ai_in_notebook.json" = "etc/jupyter/jupyter_server_config.d/ai_in_notebook.json"
+"trytosolveit/labextension" = "share/jupyter/labextensions/trytosolveit"
+"install.json" = "share/jupyter/labextensions/trytosolveit/install.json"
+"jupyter_server_config.d/trytosolveit.json" = "etc/jupyter/jupyter_server_config.d/trytosolveit.json"
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "ai_in_notebook/**",
+  "trytosolveit/**",
   "src/**",
   "style/**",
   "tests/**",
@@ -59,8 +59,8 @@ include = [
 [tool.hatch.build.hooks.jupyter-builder]
 dependencies = ["hatch-jupyter-builder>=0.9.0"]
 build-function = "hatch_jupyter_builder.npm_builder"
-ensured-targets = ["ai_in_notebook/labextension/package.json"]
-skip-if-exists = ["ai_in_notebook/labextension/package.json"]
+ensured-targets = ["trytosolveit/labextension/package.json"]
+skip-if-exists = ["trytosolveit/labextension/package.json"]
 
 [tool.hatch.build.hooks.jupyter-builder.build-kwargs]
 build_cmd = "build:prod"

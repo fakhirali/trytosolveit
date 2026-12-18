@@ -2,12 +2,12 @@
 # Optional dev launcher: serve this checkout with the OpenCode Go model.
 #
 # Not needed to use the extension. Users set provider, model and key in the
-# settings form (toolbar button, or "AI in Notebook: Set up model and key"),
-# which is stored in ~/.config/ai-in-notebook/config.json. This script exists
+# settings form (toolbar button, or "TryToSolveIt: Set up model and key"),
+# which is stored in ~/.config/trytosolveit/config.json. This script exists
 # for development: it uses the repo as root dir, disables the token, and reads
-# a key from AI_NOTEBOOK_API_KEY, OPENCODE_API_KEY, a key file at
-# ~/.config/ai-in-notebook/key, or the signed-in OpenCode desktop app.
-# Any other AI_NOTEBOOK_* variable can be set before running this script.
+# a key from TRYTOSOLVEIT_API_KEY, OPENCODE_API_KEY, a key file at
+# ~/.config/trytosolveit/key, or the signed-in OpenCode desktop app.
+# Any other TRYTOSOLVEIT_* variable can be set before running this script.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -43,24 +43,24 @@ finally:
 EOF
 }
 
-export AI_NOTEBOOK_PROVIDER=${AI_NOTEBOOK_PROVIDER:-openai}
-export AI_NOTEBOOK_BASE_URL=${AI_NOTEBOOK_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
-export AI_NOTEBOOK_MODEL=${AI_NOTEBOOK_MODEL:-deepseek-v4.1-flash}
-keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/ai-in-notebook/key"
-if [ -z "${AI_NOTEBOOK_API_KEY:-}" ] && [ -r "$keyfile" ]; then
-  AI_NOTEBOOK_API_KEY=$(tr -d '[:space:]' < "$keyfile")
+export TRYTOSOLVEIT_PROVIDER=${TRYTOSOLVEIT_PROVIDER:-openai}
+export TRYTOSOLVEIT_BASE_URL=${TRYTOSOLVEIT_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
+export TRYTOSOLVEIT_MODEL=${TRYTOSOLVEIT_MODEL:-deepseek-v4.1-flash}
+keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/trytosolveit/key"
+if [ -z "${TRYTOSOLVEIT_API_KEY:-}" ] && [ -r "$keyfile" ]; then
+  TRYTOSOLVEIT_API_KEY=$(tr -d '[:space:]' < "$keyfile")
 fi
-if [ -z "${AI_NOTEBOOK_API_KEY:-}" ]; then
-  AI_NOTEBOOK_API_KEY=$(key || true)
+if [ -z "${TRYTOSOLVEIT_API_KEY:-}" ]; then
+  TRYTOSOLVEIT_API_KEY=$(key || true)
 fi
-if [ -z "${AI_NOTEBOOK_API_KEY:-}" ] && [ -n "${OPENCODE_API_KEY:-}" ]; then
-  AI_NOTEBOOK_API_KEY=$OPENCODE_API_KEY
+if [ -z "${TRYTOSOLVEIT_API_KEY:-}" ] && [ -n "${OPENCODE_API_KEY:-}" ]; then
+  TRYTOSOLVEIT_API_KEY=$OPENCODE_API_KEY
 fi
-if [ -z "${AI_NOTEBOOK_API_KEY:-}" ]; then
+if [ -z "${TRYTOSOLVEIT_API_KEY:-}" ]; then
   echo "No OpenCode key found. Set OPENCODE_API_KEY or create one at https://opencode.ai/console/account#api-keys" >&2
   exit 1
 fi
-export AI_NOTEBOOK_API_KEY
+export TRYTOSOLVEIT_API_KEY
 
 exec jupyter lab --no-browser --port 8888 \
   --ServerApp.ip=127.0.0.1 \

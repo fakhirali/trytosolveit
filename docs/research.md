@@ -163,7 +163,7 @@ Not recommended. Jupyter AI, NBI, xtralab and sidekick already cover it.
 Concretely, the first milestone:
 
 1. Extract the cell-id + CRDT core from `jupyter-pair` into a standalone Python
-   package (`ainb` / `ai-in-notebook`) with no OpenCode dependency.
+   package (`trytosolveit`) with no OpenCode dependency.
 2. Wrap it in an MCP server (`notebook_*` tools by cell id, outputs included,
    stale-write guard).
 3. Verify it end-to-end with OpenCode and with Jupyter AI's custom-MCP path.
@@ -171,7 +171,7 @@ Concretely, the first milestone:
 
 ## Open decisions
 
-- Name/package: `ai-in-notebook` (dir) vs `ainb` vs keep `jupyter-pair`.
+- Name/package: resolved as `TryToSolveIt` (`trytosolveit`).
 - Distribution: MCP server only, Jupyter AI persona, OpenCode plugin, or all three.
 - Scope: notebooks only, or also file editors / consoles.
 - Dependency posture: require `jupyter-collaboration`/`jupyter-server-documents`,

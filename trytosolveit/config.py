@@ -22,14 +22,14 @@ FIELDS = ("provider", "base_url", "model", "api_key")
 
 def config_dir() -> Path:
     """Where the config lives: XDG on Unix, %APPDATA% on Windows."""
-    override = os.environ.get("AI_NOTEBOOK_CONFIG_DIR")
+    override = os.environ.get("TRYTOSOLVEIT_CONFIG_DIR")
     if override:
         return Path(override).expanduser()
     if os.name == "nt":
         base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
     else:
         base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "ai-in-notebook"
+    return Path(base) / "trytosolveit"
 
 
 def config_path() -> Path:

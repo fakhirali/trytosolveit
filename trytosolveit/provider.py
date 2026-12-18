@@ -54,7 +54,7 @@ def _headers(cfg: ModelConfig) -> dict:
         headers["Authorization"] = f"Bearer {cfg.api_key}"
     # OpenCode's gateway routes by session and rejects requests without one.
     if "opencode.ai" in cfg.base_url:
-        headers["x-opencode-session"] = "ai-in-notebook"
+        headers["x-opencode-session"] = "trytosolveit"
     return headers
 
 

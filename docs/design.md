@@ -56,7 +56,7 @@ Shift+Enter / toolbar Run / Run All
 NotebookActions run* wrapper: is the cell metadata ai.type == "prompt"?
         │ yes                              │ no
         ▼                                  ▼
-POST /ai-notebook/prompt { path, cell_id }   normal kernel execution
+POST /trytosolveit/prompt { path, cell_id }   normal kernel execution
         │
         ├── cells and prompt come from the browser model (unsaved edits included)
         ├── walk cells above cell_id → transcript (prompts include their answers)
@@ -166,7 +166,7 @@ and a clean stop with no offers of more. A style guide at the end bans em
 dashes, semicolons between clauses, filler openers, hedges and marketing words.
 The request appends today's date to the transcript, and a research rule asks
 for the current year, recent pages and stated publication dates.
-A deployment can replace it entirely with `c.AINotebookConfig.system_prompt`.
+A deployment can replace it entirely with `c.TryToSolveItConfig.system_prompt`.
 
 Tool results are not added to future context (only the final answer is), but
 every call is recorded in the answer's output metadata:
@@ -188,11 +188,11 @@ every call is recorded in the answer's output metadata:
 
 ## Server extension
 
-`ai_in_notebook` (Jupyter Server extension):
+`trytosolveit` (Jupyter Server extension):
 
 | Route | Purpose |
 |---|---|
-| `POST /ai-notebook/prompt` | `{path, cell_id, cells?}` → streamed NDJSON events |
+| `POST /trytosolveit/prompt` | `{path, cell_id, cells?}` → streamed NDJSON events |
 
 `cells` is the notebook as it is on screen; when omitted the server reads the
 file from disk. The browser sends them so prompting never has to save first,
@@ -203,36 +203,36 @@ Errors before the first event are a JSON `502`; errors mid-stream are an
 Configuration (`jupyter_server_config.py` or env):
 
 ```python
-c.AINotebookConfig.provider = "openai"  # or "anthropic"
-c.AINotebookConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
-c.AINotebookConfig.model = "deepseek-v4.1-flash"
-c.AINotebookConfig.api_key = ""         # or $AI_NOTEBOOK_API_KEY
-c.AINotebookConfig.tool_timeout = 60.0
+c.TryToSolveItConfig.provider = "openai"  # or "anthropic"
+c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
+c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
+c.TryToSolveItConfig.api_key = ""         # or $TRYTOSOLVEIT_API_KEY
+c.TryToSolveItConfig.tool_timeout = 60.0
 ```
 
 OpenCode's gateway is routed per session and rejects requests without an
 `x-opencode-session` header, so the client adds one whenever the base URL is on
 `opencode.ai`. `scripts/serve.sh` starts the server with these settings and
-resolves a key from `AI_NOTEBOOK_API_KEY`, `OPENCODE_API_KEY`,
-`~/.config/ai-in-notebook/key`, or the signed-in OpenCode desktop app.
+resolves a key from `TRYTOSOLVEIT_API_KEY`, `OPENCODE_API_KEY`,
+`~/.config/trytosolveit/key`, or the signed-in OpenCode desktop app.
 
 ## Frontend extension
 
 Commands:
 
-- `ai-notebook:insert-prompt` — insert a code cell tagged as a prompt below the
+- `trytosolveit:insert-prompt` — insert a code cell tagged as a prompt below the
   active cell, or turn an empty code cell into one. Bound to **Shift+P** in
   command mode.
-- `ai-notebook:toggle-prompt` — mark any cell as a prompt; a markdown or raw
+- `trytosolveit:toggle-prompt` — mark any cell as a prompt; a markdown or raw
   cell becomes a code cell first, because the answer needs an output. Untagging
   leaves a plain code cell. The mark is dropped automatically when the cell
   stops being a code cell (`M`, `R`), so the **AI** gutter never outlives the
   type. Bound to **P** in command mode, alongside **Y** / **M** / **R**. The
   toolbar cell type menu also gains a **Prompt** entry, next to Code, Markdown
   and Raw; choosing any other type drops the mark.
-- `ai-notebook:toggle-skip` / `ai-notebook:toggle-pin` — flip `ai.skipped` /
+- `trytosolveit:toggle-skip` / `trytosolveit:toggle-pin` — flip `ai.skipped` /
   `ai.pinned` on the active cell.
-- `ai-notebook:extract-code` — insert the answer's fenced code blocks as code
+- `trytosolveit:extract-code` — insert the answer's fenced code blocks as code
   cells below the prompt, in order. Bound to **W** in command mode.
 
 Prompt cells are decorated with a `jp-ai-prompt` class on the cell node: a
@@ -248,7 +248,7 @@ run functions (`run`, `runAndAdvance`, `runAndInsert`, `runCells`, `runAll`,
 toolbar, the Run menu and Restart & Run All call, so prompt cells are handled
 consistently on every path.
 
-All four menu commands are also in the command palette under **AI in Notebook**.
+All four menu commands are also in the command palette under **TryToSolveIt**.
 
 ## Not in v2
 

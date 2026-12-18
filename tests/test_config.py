@@ -6,20 +6,20 @@ import stat
 import pytest
 from traitlets.config import Config
 
-from ai_in_notebook import config
-from ai_in_notebook.app import AINotebookConfig, apply_saved
+from trytosolveit import config
+from trytosolveit.app import TryToSolveItConfig, apply_saved
 
 ENV = (
-    "AI_NOTEBOOK_PROVIDER",
-    "AI_NOTEBOOK_BASE_URL",
-    "AI_NOTEBOOK_MODEL",
-    "AI_NOTEBOOK_API_KEY",
+    "TRYTOSOLVEIT_PROVIDER",
+    "TRYTOSOLVEIT_BASE_URL",
+    "TRYTOSOLVEIT_MODEL",
+    "TRYTOSOLVEIT_API_KEY",
 )
 
 
 @pytest.fixture
 def cfgdir(tmp_path, monkeypatch):
-    monkeypatch.setenv("AI_NOTEBOOK_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("TRYTOSOLVEIT_CONFIG_DIR", str(tmp_path))
     for name in ENV:
         monkeypatch.delenv(name, raising=False)
     return tmp_path
@@ -51,7 +51,7 @@ def test_a_broken_file_reads_as_empty(cfgdir):
 
 def test_saved_values_fill_untouched_traits(cfgdir):
     config.save({"model": "saved-model", "api_key": "sk-1"})
-    cfg = AINotebookConfig()
+    cfg = TryToSolveItConfig()
     apply_saved(cfg)
     assert cfg.model == "saved-model"
     assert cfg.api_key == "sk-1"
@@ -59,8 +59,8 @@ def test_saved_values_fill_untouched_traits(cfgdir):
 
 def test_environment_beats_the_saved_file(cfgdir, monkeypatch):
     config.save({"model": "saved-model"})
-    monkeypatch.setenv("AI_NOTEBOOK_MODEL", "env-model")
-    cfg = AINotebookConfig()
+    monkeypatch.setenv("TRYTOSOLVEIT_MODEL", "env-model")
+    cfg = TryToSolveItConfig()
     apply_saved(cfg)
     assert cfg.model == "env-model"
 
@@ -68,7 +68,7 @@ def test_environment_beats_the_saved_file(cfgdir, monkeypatch):
 def test_jupyter_config_beats_the_saved_file(cfgdir):
     config.save({"model": "saved-model"})
     deployed = Config()
-    deployed.AINotebookConfig.model = "deployed-model"
-    cfg = AINotebookConfig(config=deployed)
+    deployed.TryToSolveItConfig.model = "deployed-model"
+    cfg = TryToSolveItConfig(config=deployed)
     apply_saved(cfg)
     assert cfg.model == "deployed-model"

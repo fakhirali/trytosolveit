@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_in_notebook.context import build_messages
+from trytosolveit.context import build_messages
 
 
 def cell(cell_id, cell_type, source, ai=None, outputs=None):

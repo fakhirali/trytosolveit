@@ -1,4 +1,4 @@
-# MCP servers in AI in Notebook
+# MCP servers in TryToSolveIt
 
 Plan for letting a notebook prompt use tools from Model Context Protocol (MCP)
 servers, and for setting those servers up by asking the agent.
@@ -27,14 +27,14 @@ config can be pasted in unchanged:
 - `${VAR}` is expanded from the server process environment, so keys can stay
   out of the file.
 - `"disabled": true` keeps a server configured but not connected.
-- Read only from the config directory (`~/.config/ai-in-notebook/mcp.json`),
+- Read only from the config directory (`~/.config/trytosolveit/mcp.json`),
   never from the notebook's folder: a cloned repo must not be able to add
   servers that run on open.
 - File is written atomically with mode `0600`, same as `config.json`.
 
 ## Runtime
 
-`ai_in_notebook/mcp.py`, one small manager around the official SDK
+`trytosolveit/mcp.py`, one small manager around the official SDK
 (`mcp>=1.26`, already installed in the dev venv):
 
 ```python
@@ -77,7 +77,7 @@ connects, and only listing tools for servers the user turned on.
   passes the manager into `_stream`.
 - `_stream`'s `run_tool` asks the manager first for `mcp__*` names, then the
   existing text tools, then the kernel.
-- New `MCPHandler` at `/ai-notebook/mcp`: `GET` the servers with status, tool
+- New `MCPHandler` at `/trytosolveit/mcp`: `GET` the servers with status, tool
   names and last error; `POST` add / remove / enable. Used by the settings
   dialog and by the confirmation flow below.
 - Settings dialog gets a short MCP section: server name, transport, on/off,
@@ -109,7 +109,7 @@ Registry text is treated as data, not instructions.
    NDJSON stream, then waits on an `asyncio.Event` for up to two minutes.
 3. The frontend sees the event and opens a JupyterLab dialog showing the literal
    command or URL, env var **names** (values masked), and which tools will
-   become callable. Approve / Deny → `POST /ai-notebook/mcp/confirm`.
+   become callable. Approve / Deny → `POST /trytosolveit/mcp/confirm`.
 4. On approve the config is written and the server is connected once to verify;
    the tool returns "added, N tools". On deny or timeout nothing is written.
 
@@ -157,7 +157,7 @@ Python for phase 1, 150 for phase 3 plus a dialog.
 - `tests/fixtures/mcp_echo.py`: FastMCP server with `echo(text)` and `fail()`.
 - `tests/test_mcp.py`: config parsing (`${VAR}`, disabled, bad spec), name
   sanitising and caps, call returns text, `isError` becomes text, one dead
-  server does not stop the others, truncation. `AI_NOTEBOOK_CONFIG_DIR` points
+  server does not stop the others, truncation. `TRYTOSOLVEIT_CONFIG_DIR` points
   at a tmp dir, as the existing config tests do.
 - Live check in the browser: a prompt that calls a fixture tool, then a prompt
   that adds a server by asking, approving in the dialog, and using its tool on

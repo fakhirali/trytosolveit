@@ -111,7 +111,7 @@ the next step.
 """
 
 
-class AINotebookConfig(Configurable):
+class TryToSolveItConfig(Configurable):
     provider = Unicode(
         help="openai (any OpenAI-compatible endpoint) or anthropic",
         config=True,
@@ -132,47 +132,47 @@ class AINotebookConfig(Configurable):
     # Read at instance time, not import time, so a test can set the variable.
     @default("provider")
     def _provider_default(self) -> str:
-        return os.environ.get("AI_NOTEBOOK_PROVIDER", "openai")
+        return os.environ.get("TRYTOSOLVEIT_PROVIDER", "openai")
 
     @default("base_url")
     def _base_url_default(self) -> str:
         return os.environ.get(
-            "AI_NOTEBOOK_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+            "TRYTOSOLVEIT_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
         )
 
     @default("model")
     def _model_default(self) -> str:
-        return os.environ.get("AI_NOTEBOOK_MODEL", "deepseek-v4.1-flash")
+        return os.environ.get("TRYTOSOLVEIT_MODEL", "deepseek-v4.1-flash")
 
     @default("api_key")
     def _api_key_default(self) -> str:
-        return os.environ.get("AI_NOTEBOOK_API_KEY", "")
+        return os.environ.get("TRYTOSOLVEIT_API_KEY", "")
 
 
 # Environment variables that override the saved form settings, so deploys and
 # tests can pin a model without touching the user's file.
 ENV_KEYS = {
-    "provider": "AI_NOTEBOOK_PROVIDER",
-    "base_url": "AI_NOTEBOOK_BASE_URL",
-    "model": "AI_NOTEBOOK_MODEL",
-    "api_key": "AI_NOTEBOOK_API_KEY",
+    "provider": "TRYTOSOLVEIT_PROVIDER",
+    "base_url": "TRYTOSOLVEIT_BASE_URL",
+    "model": "TRYTOSOLVEIT_MODEL",
+    "api_key": "TRYTOSOLVEIT_API_KEY",
 }
 
 
-def api_key(cfg: AINotebookConfig) -> str:
+def api_key(cfg: TryToSolveItConfig) -> str:
     """The key to send: saved setting, then the environment, then provider kit."""
     env_key = (
         "ANTHROPIC_API_KEY" if cfg.provider == "anthropic" else "OPENCODE_API_KEY"
     )
     return (
         cfg.api_key
-        or os.environ.get("AI_NOTEBOOK_API_KEY", "")
+        or os.environ.get("TRYTOSOLVEIT_API_KEY", "")
         or os.environ.get(env_key, "")
         or os.environ.get("OPENAI_API_KEY", "")
     )
 
 
-def public_config(cfg: AINotebookConfig) -> dict:
+def public_config(cfg: TryToSolveItConfig) -> dict:
     """Settings the browser may see. The key itself never leaves the server."""
     return {
         "provider": cfg.provider,
@@ -183,14 +183,14 @@ def public_config(cfg: AINotebookConfig) -> dict:
     }
 
 
-def apply_saved(cfg: AINotebookConfig) -> None:
+def apply_saved(cfg: TryToSolveItConfig) -> None:
     """Let the saved file fill in whatever the config and environment did not.
 
     The trait defaults are already environment-aware, so an env var wins; an
-    explicit ``c.AINotebookConfig.…`` in a Jupyter config file also wins, since
+    explicit ``c.TryToSolveItConfig.…`` in a Jupyter config file also wins, since
     a deployment should not be overridden by whatever a browser saved.
     """
-    explicit = cfg.config.get("AINotebookConfig") or {}
+    explicit = cfg.config.get("TryToSolveItConfig") or {}
     for name, value in ai_config.load().items():
         if os.environ.get(ENV_KEYS[name]) or name in explicit:
             continue
@@ -211,7 +211,7 @@ class PromptHandler(APIHandler):
 
     @web.authenticated
     async def post(self) -> None:
-        cfg: AINotebookConfig = self.settings["ai_notebook_config"]
+        cfg: TryToSolveItConfig = self.settings["trytosolveit_config"]
         try:
             body = json.loads(self.request.body or b"{}")
         except ValueError:
@@ -259,8 +259,8 @@ class PromptHandler(APIHandler):
                 json.dumps(
                     {
                         "message": "No API key is configured. "
-                        "Use the AI settings button on the notebook toolbar, "
-                        "or pick AI in Notebook: Set up model and key.",
+                        "Use the TryToSolveIt settings button on the notebook toolbar, "
+                        "or pick TryToSolveIt: Set up model and key.",
                         "reason": "no_api_key",
                     }
                 )
@@ -339,12 +339,12 @@ class ConfigHandler(APIHandler):
 
     @web.authenticated
     async def get(self) -> None:
-        cfg: AINotebookConfig = self.settings["ai_notebook_config"]
+        cfg: TryToSolveItConfig = self.settings["trytosolveit_config"]
         self.finish(json.dumps(public_config(cfg)))
 
     @web.authenticated
     async def post(self) -> None:
-        cfg: AINotebookConfig = self.settings["ai_notebook_config"]
+        cfg: TryToSolveItConfig = self.settings["trytosolveit_config"]
         try:
             body = json.loads(self.request.body or b"{}")
         except ValueError:
@@ -382,7 +382,7 @@ class ModelsHandler(APIHandler):
 
     @web.authenticated
     async def post(self) -> None:
-        cfg: AINotebookConfig = self.settings["ai_notebook_config"]
+        cfg: TryToSolveItConfig = self.settings["trytosolveit_config"]
         try:
             body = json.loads(self.request.body or b"{}")
         except ValueError:
@@ -420,14 +420,14 @@ class ModelsHandler(APIHandler):
 
 
 def _load_jupyter_server_extension(serverapp) -> None:
-    cfg = AINotebookConfig(parent=serverapp)
+    cfg = TryToSolveItConfig(parent=serverapp)
     apply_saved(cfg)
-    serverapp.web_app.settings["ai_notebook_config"] = cfg
+    serverapp.web_app.settings["trytosolveit_config"] = cfg
     serverapp.web_app.add_handlers(
         ".*$",
         [
-            (url_path_join(serverapp.base_url, "ai-notebook", "prompt"), PromptHandler),
-            (url_path_join(serverapp.base_url, "ai-notebook", "config"), ConfigHandler),
-            (url_path_join(serverapp.base_url, "ai-notebook", "models"), ModelsHandler),
+            (url_path_join(serverapp.base_url, "trytosolveit", "prompt"), PromptHandler),
+            (url_path_join(serverapp.base_url, "trytosolveit", "config"), ConfigHandler),
+            (url_path_join(serverapp.base_url, "trytosolveit", "models"), ModelsHandler),
         ],
     )

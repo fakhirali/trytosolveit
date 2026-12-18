@@ -1,4 +1,4 @@
-# AI in notebook
+# TryToSolveIt
 
 Solveit-style prompt cells for JupyterLab: put a prompt **anywhere** in a
 normal `.ipynb`, and the model sees only the notes, code and answers above it.
@@ -14,7 +14,7 @@ Design: [`docs/design.md`](docs/design.md) · MCP plan: [`docs/mcp.md`](docs/mcp
 ## Install
 
 ```sh
-pip install "git+https://github.com/fakhirali/ai-in-notebook"
+pip install "git+https://github.com/fakhirali/trytosolveit"
 jupyter lab
 ```
 
@@ -27,17 +27,17 @@ jlpm are not needed to install or run it. A small tour is in
 
 The first prompt asks for the model: provider, endpoint, model and API key. The
 same form opens from the settings button on the notebook toolbar, from the cell
-context menu, and from **AI in Notebook: Set up model and key** in the command
+context menu, and from **TryToSolveIt: Set up model and key** in the command
 palette. Nothing else has to be configured, and there is no launcher script.
 
 Settings are stored on the server, not in the notebook or the browser:
 
 ```text
-~/.config/ai-in-notebook/config.json     # %APPDATA%\ai-in-notebook on Windows
+~/.config/trytosolveit/config.json     # %APPDATA%\trytosolveit on Windows
 ```
 
 The file is written with mode 600, so a key pasted into the form is readable
-only by the account running Jupyter. `POST /ai-notebook/config` never returns
+only by the account running Jupyter. `POST /trytosolveit/config` never returns
 the key itself, only whether one is saved.
 
 Defaults point at **OpenCode Go** (`https://opencode.ai/inference/go/openai/v1`)
@@ -47,19 +47,19 @@ another provider. `Load list` asks the provider which models the key can call.
 Deployments can still pin everything, and their values win over the form:
 
 ```python
-c.AINotebookConfig.provider = "openai"                # or "anthropic"
-c.AINotebookConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
-c.AINotebookConfig.model = "deepseek-v4.1-flash"
-c.AINotebookConfig.api_key = ""                       # or AI_NOTEBOOK_API_KEY
+c.TryToSolveItConfig.provider = "openai"                # or "anthropic"
+c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
+c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
+c.TryToSolveItConfig.api_key = ""                       # or TRYTOSOLVEIT_API_KEY
 ```
 
-Order, strongest first: Jupyter config, `AI_NOTEBOOK_*` / provider environment
+Order, strongest first: Jupyter config, `TRYTOSOLVEIT_*` / provider environment
 variables, the saved form settings, the built-in defaults.
 
 Then in a notebook:
 
 1. In command mode press **Shift+P** (or right-click a cell → **Insert AI
-   prompt cell**, also in the palette under **AI in Notebook**). It creates a
+   prompt cell**, also in the palette under **TryToSolveIt**). It creates a
    code cell tagged as a prompt below the current cell and puts it in edit mode.
    If the current cell is an empty code cell, such as the one Shift+Enter just
    left, it becomes the prompt instead.
@@ -175,7 +175,7 @@ jlpm build:prod
 jupyter labextension develop . --overwrite   # once: serve the repo copy
 ```
 
-The built extension in `ai_in_notebook/labextension` is committed, because
+The built extension in `trytosolveit/labextension` is committed, because
 `pip install git+...` copies the repository as it is and does not run Node.
 After changing `src/` or `style/`, run `jlpm build:prod` and commit the
 refreshed folder. `SKIP_JUPYTER_BUILDER=1` keeps an editable install from

@@ -1,5 +1,5 @@
 {
-  "name": "ai-in-notebook",
+  "name": "trytosolveit",
   "version": "0.1.0",
   "description": "Solveit-style prompt cells for JupyterLab",
   "keywords": [
@@ -25,7 +25,7 @@
     "build:lib:prod": "tsc",
     "clean": "jlpm clean:lib",
     "clean:lib": "rimraf lib tsconfig.tsbuildinfo",
-    "clean:labextension": "rimraf ai_in_notebook/labextension",
+    "clean:labextension": "rimraf trytosolveit/labextension",
     "watch": "run-p watch:src watch:labextension",
     "watch:src": "tsc -w --sourceMap",
     "watch:labextension": "jupyter-builder watch ."
@@ -47,9 +47,9 @@
   },
   "jupyterlab": {
     "extension": true,
-    "outputDir": "ai_in_notebook/labextension",
+    "outputDir": "trytosolveit/labextension",
     "_build": {
-      "load": "static/remoteEntry.bee0f807705e0e6d.js",
+      "load": "static/remoteEntry.bf88afa8759a3223.js",
       "extension": "./extension"
     }
   }

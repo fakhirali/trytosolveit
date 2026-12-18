@@ -128,7 +128,7 @@ async def _exa(client: httpx.AsyncClient, query: str, count: int) -> str:
             "params": {
                 "protocolVersion": "2025-03-26",
                 "capabilities": {},
-                "clientInfo": {"name": "ai-in-notebook", "version": "0.2"},
+                "clientInfo": {"name": "trytosolveit", "version": "0.2"},
             },
         },
     )
@@ -228,7 +228,7 @@ async def call_text_tool(name: str, arguments: dict) -> str | None:
 def _resolve_code(names: list[str]) -> str:
     return f"""
 import inspect, json
-def _ainb_resolve():
+def _trytosolveit_resolve():
     types = {{int: "integer", float: "number", bool: "boolean",
               str: "string", list: "array", dict: "object"}}
     missing = object()
@@ -263,7 +263,7 @@ def _ainb_resolve():
                             "required": required, "additionalProperties": True}},
         }})
     print(json.dumps({{"tools": tools, "values": values}}))
-_ainb_resolve()
+_trytosolveit_resolve()
 """
 
 
@@ -271,9 +271,9 @@ def _call_code(name: str, arguments: dict) -> str:
     raw = json.dumps(arguments)
     return (
         "import json as _json\n"
-        f"_ainb_args = _json.loads({raw!r})\n"
-        f"_ainb_out = {name}(**_ainb_args)\n"
-        "print(repr(_ainb_out))\n"
+        f"_trytosolveit_args = _json.loads({raw!r})\n"
+        f"_trytosolveit_out = {name}(**_trytosolveit_args)\n"
+        "print(repr(_trytosolveit_out))\n"
     )
 
 

@@ -48,52 +48,52 @@
 }
 
 /* Settings form: three columns shorter than a full dialog width. */
-.ai-notebook-form {
+.trytosolveit-form {
   min-width: 440px;
   max-width: 560px;
 }
 
-.ai-notebook-form-grid {
+.trytosolveit-form-grid {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 10px 14px;
   align-items: start;
 }
 
-.ai-notebook-form-label {
+.trytosolveit-form-label {
   padding-top: 6px;
   color: var(--jp-ui-font-color1);
   font-size: var(--jp-ui-font-size1);
 }
 
-.ai-notebook-form-control input,
-.ai-notebook-form-control select {
+.trytosolveit-form-control input,
+.trytosolveit-form-control select {
   width: 100%;
   box-sizing: border-box;
 }
 
-.ai-notebook-form-row {
+.trytosolveit-form-row {
   display: flex;
   gap: 6px;
 }
 
-.ai-notebook-form-row input {
+.trytosolveit-form-row input {
   flex: 1;
   min-width: 0;
 }
 
-.ai-notebook-form-hint,
-.ai-notebook-form-note {
+.trytosolveit-form-hint,
+.trytosolveit-form-note {
   margin-top: 4px;
   font-size: var(--jp-ui-font-size0);
   color: var(--jp-ui-font-color2);
 }
 
-.ai-notebook-form-note {
+.trytosolveit-form-note {
   margin-top: 16px;
   word-break: break-word;
 }
 
-.ai-notebook-form-note.jp-mod-error {
+.trytosolveit-form-note.jp-mod-error {
   color: var(--jp-error-color1);
 }

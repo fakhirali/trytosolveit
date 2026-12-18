@@ -1,6 +1,6 @@
 """Tool helpers that do not need a running kernel."""
 
-from ai_in_notebook.tools import _call_code, _resolve_code, mentioned, tool_names
+from trytosolveit.tools import _call_code, _resolve_code, mentioned, tool_names
 
 
 def test_mentioned_names_in_order_without_duplicates():

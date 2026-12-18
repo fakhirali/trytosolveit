@@ -8,7 +8,7 @@ import json
 import httpx
 import pytest
 
-from ai_in_notebook import tools
+from trytosolveit import tools
 
 TEXT = "Title: JupyterLab\nURL: https://jupyter.org\nHighlights:\nA notebook IDE."
 

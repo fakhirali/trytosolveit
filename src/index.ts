@@ -59,7 +59,7 @@ interface ConfigInfo {
 function configUrl(leaf: 'config' | 'models'): string {
   return URLExt.join(
     ServerConnection.makeSettings().baseUrl,
-    'ai-notebook',
+    'trytosolveit',
     leaf
   );
 }
@@ -71,7 +71,7 @@ async function readConfig(): Promise<ConfigInfo> {
     ServerConnection.makeSettings()
   );
   if (!response.ok) {
-    throw new Error(`could not read the AI settings (${response.status})`);
+    throw new Error(`could not read the TryToSolveIt settings (${response.status})`);
   }
   return (await response.json()) as ConfigInfo;
 }
@@ -92,10 +92,10 @@ class SettingsForm extends Widget {
 
   constructor(info: ConfigInfo) {
     super();
-    this.addClass('ai-notebook-form');
+    this.addClass('trytosolveit-form');
 
     const grid = document.createElement('div');
-    grid.className = 'ai-notebook-form-grid';
+    grid.className = 'trytosolveit-form-grid';
     this.node.appendChild(grid);
 
     const add = (
@@ -104,16 +104,16 @@ class SettingsForm extends Widget {
       hint?: string
     ): void => {
       const label = document.createElement('label');
-      label.className = 'ai-notebook-form-label';
+      label.className = 'trytosolveit-form-label';
       label.textContent = labelText;
       grid.appendChild(label);
 
       const cell = document.createElement('div');
-      cell.className = 'ai-notebook-form-control';
+      cell.className = 'trytosolveit-form-control';
       cell.appendChild(control);
       if (hint) {
         const note = document.createElement('div');
-        note.className = 'ai-notebook-form-hint';
+        note.className = 'trytosolveit-form-hint';
         note.textContent = hint;
         cell.appendChild(note);
       }
@@ -142,11 +142,11 @@ class SettingsForm extends Widget {
     this._model.placeholder = 'model name';
     this._model.spellcheck = false;
 
-    this._models.id = `ai-notebook-models-${++modelListId}`;
+    this._models.id = `trytosolveit-models-${++modelListId}`;
     this._model.setAttribute('list', this._models.id);
 
     const modelRow = document.createElement('div');
-    modelRow.className = 'ai-notebook-form-row';
+    modelRow.className = 'trytosolveit-form-row';
     modelRow.appendChild(this._model);
     modelRow.appendChild(this._models);
     const load = document.createElement('button');
@@ -180,7 +180,7 @@ class SettingsForm extends Widget {
       'Stored on this Jupyter server, never in the notebook or in git.'
     );
 
-    this._note.className = 'ai-notebook-form-note';
+    this._note.className = 'trytosolveit-form-note';
     this.node.appendChild(this._note);
     this._say(`Saved in ${info.config_path} (mode 600).`);
 
@@ -265,7 +265,7 @@ async function openSettings(): Promise<boolean> {
   settingsInFlight = (async () => {
     const form = new SettingsForm(await readConfig());
     const dialog = new Dialog({
-      title: 'AI in Notebook settings',
+      title: 'TryToSolveIt settings',
       body: form,
       buttons: [Dialog.cancelButton(), Dialog.okButton({ label: 'Save' })]
     });
@@ -297,7 +297,7 @@ async function promptForSettings(): Promise<boolean> {
     return await openSettings();
   } catch (error) {
     void showErrorMessage(
-      'AI in Notebook',
+      'TryToSolveIt',
       error instanceof Error ? error.message : String(error)
     );
     return false;
@@ -484,7 +484,7 @@ async function runPrompt(
     paint(true);
 
     const settings = ServerConnection.makeSettings();
-    const url = URLExt.join(settings.baseUrl, 'ai-notebook', 'prompt');
+    const url = URLExt.join(settings.baseUrl, 'trytosolveit', 'prompt');
     const response = await ServerConnection.makeRequest(
       url,
       {
@@ -721,7 +721,7 @@ function withPrompt(
 }
 
 const plugin: JupyterFrontEndPlugin<void> = {
-  id: 'ai-in-notebook:plugin',
+  id: 'trytosolveit:plugin',
   autoStart: true,
   requires: [INotebookTracker],
   optional: [ICommandPalette],
@@ -816,7 +816,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       return runWithAI(app, nb, cells, rest, runCells);
     };
 
-    commands.addCommand('ai-notebook:insert-prompt', {
+    commands.addCommand('trytosolveit:insert-prompt', {
       label: 'Insert AI prompt cell',
       isEnabled: () => tracker.activeCell != null,
       execute: () => {
@@ -842,7 +842,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    commands.addCommand('ai-notebook:toggle-prompt', {
+    commands.addCommand('trytosolveit:toggle-prompt', {
       label: 'Mark as AI prompt',
       isEnabled: () => tracker.activeCell != null,
       execute: () => {
@@ -868,7 +868,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    commands.addCommand('ai-notebook:toggle-skip', {
+    commands.addCommand('trytosolveit:toggle-skip', {
       label: 'Hide cell from AI context',
       isEnabled: () => tracker.activeCell != null,
       execute: () => {
@@ -879,7 +879,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    commands.addCommand('ai-notebook:toggle-pin', {
+    commands.addCommand('trytosolveit:toggle-pin', {
       label: 'Pin cell in AI context',
       isEnabled: () => tracker.activeCell != null,
       execute: () => {
@@ -890,7 +890,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    commands.addCommand('ai-notebook:extract-code', {
+    commands.addCommand('trytosolveit:extract-code', {
       label: 'Extract code blocks as cells',
       isEnabled: () => {
         const cell = tracker.activeCell;
@@ -923,7 +923,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    commands.addCommand('ai-notebook:settings', {
+    commands.addCommand('trytosolveit:settings', {
       label: 'Set up model and API key…',
       caption: 'Choose the model and store the key on this server',
       execute: () => {
@@ -932,22 +932,22 @@ const plugin: JupyterFrontEndPlugin<void> = {
     });
 
     const menuCommands = [
-      'ai-notebook:insert-prompt',
-      'ai-notebook:toggle-prompt',
-      'ai-notebook:toggle-skip',
-      'ai-notebook:toggle-pin',
-      'ai-notebook:extract-code',
-      'ai-notebook:settings'
+      'trytosolveit:insert-prompt',
+      'trytosolveit:toggle-prompt',
+      'trytosolveit:toggle-skip',
+      'trytosolveit:toggle-pin',
+      'trytosolveit:extract-code',
+      'trytosolveit:settings'
     ];
 
     for (const command of menuCommands) {
       app.contextMenu.addItem({ command, selector: '.jp-Notebook .jp-Cell', rank: 10 });
-      palette?.addItem({ command, category: 'AI in Notebook' });
+      palette?.addItem({ command, category: 'TryToSolveIt' });
     }
 
     // P marks a cell as a prompt, the way M marks it as markdown.
     commands.addKeyBinding({
-      command: 'ai-notebook:toggle-prompt',
+      command: 'trytosolveit:toggle-prompt',
       keys: ['P'],
       selector: '.jp-Notebook.jp-mod-commandMode'
     });
@@ -955,14 +955,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
     // Shift+P creates a prompt cell below, or turns an empty code cell there
     // into one.
     commands.addKeyBinding({
-      command: 'ai-notebook:insert-prompt',
+      command: 'trytosolveit:insert-prompt',
       keys: ['Shift P'],
       selector: '.jp-Notebook.jp-mod-commandMode'
     });
 
     // W turns the answer's fenced code into real cells below the prompt.
     commands.addKeyBinding({
-      command: 'ai-notebook:extract-code',
+      command: 'trytosolveit:extract-code',
       keys: ['W'],
       selector: '.jp-Notebook.jp-mod-commandMode'
     });
@@ -975,12 +975,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (!panel.toolbar.node.dataset.aiSettings) {
         panel.toolbar.node.dataset.aiSettings = 'true';
         panel.toolbar.addItem(
-          'ai-notebook-settings',
+          'trytosolveit-settings',
           new ToolbarButton({
             icon: settingsIcon,
-            tooltip: 'AI in Notebook: model and API key',
+            tooltip: 'TryToSolveIt: model and API key',
             onClick: () => {
-              void commands.execute('ai-notebook:settings');
+              void commands.execute('trytosolveit:settings');
             }
           })
         );
