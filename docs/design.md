@@ -177,8 +177,9 @@ and a clean stop with no offers of more. A style guide at the end bans em
 dashes, semicolons between clauses, filler openers, hedges and marketing words.
 The request appends today's date to the transcript. It also tells the model to
 search the web first (almost always better than its own knowledge), cite
-sources, check recent pages, and draw flows, structures and systems with
-Mermaid diagrams in fenced ```mermaid blocks.
+sources, check recent pages, check current library docs before using an
+external library, and draw flows, structures and systems with Mermaid
+diagrams in fenced ```mermaid blocks.
 A deployment can replace it entirely with `c.TryToSolveItConfig.system_prompt`.
 
 Tool results are not added to future context (only the final answer is), but

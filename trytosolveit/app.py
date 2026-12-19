@@ -71,6 +71,9 @@ from your own knowledge, even when you think you know the answer. When a
 question needs current information, include the current year in your query,
 prefer recent pages, and check dates. Say when a source may be out of date.
 
+Before using an external library, check its current docs for the API and
+version, and link them.
+
 Write clean code. Make it clear and easy to read. Use simple names, short
 functions, and no clever tricks.
 
