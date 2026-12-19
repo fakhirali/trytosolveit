@@ -420,7 +420,7 @@ function escapeHtml(value: string): string {
 }
 
 /** A single collapsible block for thinking and tool calls, in order. */
-function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string {
+function renderTrace(entries: readonly TraceEntry[]): string {
   const blocks: string[] = [];
   for (const entry of entries) {
     if (entry.kind === 'thinking') {
@@ -435,7 +435,7 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
         .map(line => (line.trim() ? `> ${line}` : '>'))
         .join('\n');
       blocks.push(
-        `<details${streaming ? ' open' : ''}>\n` +
+        '<details>\n' +
           '<summary>Thinking</summary>\n\n' +
           `${quoted}\n\n</details>`
       );
@@ -447,14 +447,11 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
     } catch {
       args = String(entry.arguments);
     }
-    const pending = entry.result === undefined;
-    const result = pending
-      ? streaming
-        ? '_Running…_'
-        : '_No result_'
+    const result = entry.result === undefined
+      ? '_Running…_'
       : `<pre><code>${escapeHtml(entry.result ?? '')}</code></pre>`;
     blocks.push(
-      `<details${streaming && pending ? ' open' : ''}>\n` +
+      '<details>\n' +
         `<summary>Tool call: <code>${escapeHtml(entry.name)}</code></summary>\n\n` +
         `**Arguments**\n\n<pre><code>${escapeHtml(args)}</code></pre>\n\n` +
         `**Result**\n\n${result}\n\n</details>`
@@ -464,7 +461,7 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
     return '';
   }
   return (
-    `<details${streaming ? ' open' : ''}>\n` +
+    '<details>\n' +
     `${TRACE_SUMMARY}\n\n${blocks.join('\n\n')}\n\n</details>`
   );
 }
@@ -535,10 +532,9 @@ async function runPrompt(
   let modelName = '';
   let tools: ToolCallInfo[] = [];
   let trace: TraceEntry[] = [];
-  let done = false;
 
   const answer = (): string => {
-    const traceBlock = renderTrace(trace, !done);
+    const traceBlock = renderTrace(trace);
     const parts = [traceBlock, text].filter(Boolean);
     return parts.join('\n\n');
   };
@@ -705,12 +701,10 @@ async function runPrompt(
         paint();
       }
     }
-    done = true;
     paint(true);
   } catch (error) {
     if (controller.signal.aborted) {
       if (interrupted) {
-        done = true;
         try {
           const partial = answer();
           setOutput(
