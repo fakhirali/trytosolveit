@@ -420,9 +420,15 @@ function escapeHtml(value: string): string {
 }
 
 /** A single collapsible block for thinking and tool calls, in order. */
-function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string {
+function renderTrace(
+  entries: readonly TraceEntry[],
+  streaming: boolean,
+  open: ReadonlySet<number>
+): string {
   const blocks: string[] = [];
-  for (const entry of entries) {
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    const openAttr = open.has(index) ? ' open' : '';
     if (entry.kind === 'thinking') {
       const thought = entry.text.trim();
       if (!thought) {
@@ -435,7 +441,7 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
         .map(line => (line.trim() ? `> ${line}` : '>'))
         .join('\n');
       blocks.push(
-        '<details>\n' +
+        `<details class="trytosolveit-trace-${index}"${openAttr}>\n` +
           '<summary>Thinking</summary>\n\n' +
           `${quoted}\n\n</details>`
       );
@@ -451,7 +457,7 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
       ? '_Running…_'
       : `<pre><code>${escapeHtml(entry.result ?? '')}</code></pre>`;
     blocks.push(
-      '<details>\n' +
+      `<details class="trytosolveit-trace-${index}"${openAttr}>\n` +
         `<summary>Tool call: <code>${escapeHtml(entry.name)}</code></summary>\n\n` +
         `**Arguments**\n\n<pre><code>${escapeHtml(args)}</code></pre>\n\n` +
         `**Result**\n\n${result}\n\n</details>`
@@ -533,9 +539,52 @@ async function runPrompt(
   let tools: ToolCallInfo[] = [];
   let trace: TraceEntry[] = [];
   let streaming = true;
+  const openTrace = new Set<number>();
+
+  // Repainting replaces the rendered output, so remember which nested trace
+  // blocks the user opened and keep them open across streaming repaints.
+  const traceIndex = (node: EventTarget | null): number | null => {
+    const className = (node as HTMLElement | null)?.className;
+    if (typeof className !== 'string') {
+      return null;
+    }
+    const match = /(?:^|\s)trytosolveit-trace-(\d+)(?:\s|$)/.exec(className);
+    return match ? Number(match[1]) : null;
+  };
+  const onTraceToggle = (event: Event): void => {
+    const target = event.target as HTMLElement | null;
+    const index = traceIndex(target);
+    if (index === null) {
+      return;
+    }
+    if ((target as HTMLDetailsElement).open) {
+      openTrace.add(index);
+    } else {
+      openTrace.delete(index);
+    }
+  };
+  const onTraceClick = (event: MouseEvent): void => {
+    const target = event.target as Element | null;
+    const details = target?.closest?.('summary')?.parentElement;
+    if (!details || details.tagName !== 'DETAILS') {
+      return;
+    }
+    const index = traceIndex(details);
+    if (index === null) {
+      return;
+    }
+    // The click's default action toggles the element right after this handler.
+    if ((details as HTMLDetailsElement).open) {
+      openTrace.delete(index);
+    } else {
+      openTrace.add(index);
+    }
+  };
+  cell.node.addEventListener('toggle', onTraceToggle, true);
+  cell.node.addEventListener('click', onTraceClick, true);
 
   const answer = (): string => {
-    const traceBlock = renderTrace(trace, streaming);
+    const traceBlock = renderTrace(trace, streaming, openTrace);
     const parts = [traceBlock, text].filter(Boolean);
     return parts.join('\n\n');
   };
@@ -727,6 +776,8 @@ async function runPrompt(
       // The cell was deleted while the answer was arriving.
     }
   } finally {
+    cell.node.removeEventListener('toggle', onTraceToggle, true);
+    cell.node.removeEventListener('click', onTraceClick, true);
     restoreInterrupt?.();
     stopBusy();
     cell.node.classList.remove(BUSY_CLASS);

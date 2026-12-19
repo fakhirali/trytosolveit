@@ -170,7 +170,8 @@ Thinking and tool calls are collected in order into one collapsible
 call has its own nested `<details>` block; thinking passes are indented as
 blockquotes so they read differently from the answer, and tool blocks show the
 arguments and result. The outer block is open while the answer streams and
-closes when it finishes, leaving the answer visible; nested blocks stay closed.
+closes when it finishes, leaving the answer visible. Nested blocks start
+closed; one you open stays open as more text streams in.
 
 While an answer runs the cell's gutter shows a pulsing **AI…** and the
 notebook's kernel indicator reads busy. Code cells do not wait for the answer:
