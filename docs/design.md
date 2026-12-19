@@ -88,7 +88,7 @@ inserting a duplicate. The advance happens as soon as the run starts, not when
 the answer finishes, so the next prompt can be typed and queued while the
 current answer streams.
 
-### One execution at a time
+### Prompts one at a time
 
 The model call happens on the server, so the kernel is really idle while it
 thinks. To make the notebook behave like it is running one cell:
@@ -98,8 +98,9 @@ thinks. To make the notebook behave like it is running one cell:
 - the kernel is reported busy (`kernel._updateStatus('busy')`) so the notebook
   indicator and the tab show work in progress, and reasserted after a tool's
   idle message;
-- prompts join a single `aiTail` promise, and every run path awaits it, so a
-  code cell started during an answer queues and executes when it ends;
+- prompts join a single `aiTail` promise, so prompts run one at a time;
+- code cells never wait for an answer: every run path hands them straight to
+  the kernel, so Shift+Enter queues a code cell and advances even mid-answer;
 - a prompt submitted while another is in flight shows a `jp-ai-prompt-queued`
   class (dimmed **AI…**) and a *Queued…* output, then takes its turn when the
   previous answer finishes;

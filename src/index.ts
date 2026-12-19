@@ -307,7 +307,7 @@ async function promptForSettings(): Promise<boolean> {
 /** One in-flight request per cell, so a re-run cancels the previous answer. */
 const running = new Map<string, AbortController>();
 
-/** Prompts run one at a time, like kernel executions: everything else waits. */
+/** Prompts run one at a time; code cells queue with the kernel independently. */
 let aiTail: Promise<void> = Promise.resolve();
 
 /** Prompt cells not finished yet, including ones waiting for their turn. */
@@ -678,8 +678,8 @@ async function runWithAI(
       // An empty prompt has nothing to ask and nothing to execute.
       continue;
     } else {
-      // A code cell waits for the answer in flight, like the kernel would.
-      await aiTail;
+      // A code cell queues with the kernel right away, even while an answer
+      // is streaming in another cell.
       if (!(await runCells(notebook, [cell], ...rest))) {
         return false;
       }
@@ -708,7 +708,6 @@ function withPrompt(
         after(notebook, notebook.activeCellIndex);
         return true;
       }
-      await aiTail;
       return original(notebook, ...rest);
     }
     const start = notebook.activeCellIndex;
@@ -810,7 +809,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (blankPrompts(cells)) {
           return true;
         }
-        await aiTail;
         return runCells(nb, cells, ...rest);
       }
       return runWithAI(app, nb, cells, rest, runCells);

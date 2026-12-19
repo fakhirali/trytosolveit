@@ -153,15 +153,15 @@ newline-delimited JSON (`text` deltas, `tool` notifications, a final `done`
 with the model and calls), and the frontend repaints the cell's markdown at
 most every 80 ms. Re-running a prompt aborts its previous stream.
 
-While an answer runs the cell's gutter shows a pulsing **AI…**, the notebook's
-kernel indicator reads busy, and other cells wait: every run path queues behind
-the prompt in flight, so a code cell started mid-answer runs as soon as the
-answer ends. Shift+Enter on a prompt leaves a blank code cell below right away,
-so you can keep writing while the answer streams. Submit another prompt while
-one is running and it waits in line with a dimmed **AI…** gutter and
-*Queued…* output, then starts when the current answer finishes. Interrupting
-the kernel (toolbar stop, Kernel menu) cancels the answer too, leaving the
-partial text marked *Interrupted.*
+While an answer runs the cell's gutter shows a pulsing **AI…** and the
+notebook's kernel indicator reads busy. Code cells do not wait for the answer:
+Shift+Enter queues the code cell with the kernel and advances right away, even
+mid-answer. Prompts wait in line. Submit another prompt while one is running
+and it waits with a dimmed **AI…** gutter and *Queued…* output, then starts
+when the current answer finishes. Shift+Enter on a prompt leaves a blank code
+cell below right away, so you can keep writing while the answer streams.
+Interrupting the kernel (toolbar stop, Kernel menu) cancels the answer too,
+leaving the partial text marked *Interrupted.*
 
 ## Develop
 
