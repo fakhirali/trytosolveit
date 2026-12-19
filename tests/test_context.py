@@ -70,13 +70,13 @@ def test_cells_after_the_prompt_are_ignored():
 
 def test_trimming_keeps_pinned_cells():
     nb = notebook(
-        cell("old", "markdown", "o" * 100),
+        cell("old", "markdown", "old words " * 100),
         cell("pin", "markdown", "pinned text", {"pinned": True}),
         make_prompt(),
     )
-    user = build_messages(nb, "p", "s", max_chars=50)[1]["content"]
+    user = build_messages(nb, "p", "s", max_tokens=10)[1]["content"]
     assert "pinned text" in user
-    assert "o" * 100 not in user
+    assert "old words " not in user
 
 
 def test_rejects_non_prompt_cell():

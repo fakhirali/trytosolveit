@@ -17,7 +17,7 @@ classifiers = [
   "Framework :: Jupyter :: JupyterLab :: Extensions",
   "Programming Language :: Python",
 ]
-dependencies = ["jupyter_server>=2.0.0", "httpx>=0.27", "ddgs>=9.16"]
+dependencies = ["jupyter_server>=2.0.0", "httpx>=0.27", "ddgs>=9.16", "tiktoken>=0.7"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

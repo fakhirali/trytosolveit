@@ -85,6 +85,12 @@ previous run of that cell. Reasoning from OpenAI-compatible models is passed
 back with tool calls on the next round, as DeepSeek requires. Previous answers
 in the prompt context omit the details block.
 
+The prior cells are sent as one labelled transcript under a token budget
+(`max_context_tokens`, default 15,000, counted locally with tiktoken's
+`o200k_base`). When the transcript exceeds it, the oldest non-pinned cell blocks
+are dropped whole. Code outputs and kernel values are each capped at 2,000
+characters.
+
 The wrapper covers `run`, `runAndAdvance`, `runAndInsert`, `runCells`, and the
 three run-all variants, so every command path behaves the same way. Re-running
 replaces the previous output. A prompt with no text is never a run: it is
@@ -163,7 +169,8 @@ the same connection file:
 Two tools are always offered, so prompts work even with no kernel: `web_search`
 (Exa's hosted MCP endpoint first, keyless; DuckDuckGo via `ddgs`, Yahoo-first,
 if that fails — ad redirects are dropped) and `fetch_url` (HTML stripped to
-text, capped). They run in the server process.
+text, capped at 4,000 chars). `web_search` is bounded by `count` (1–10) and its
+text is not truncated. They run in the server process.
 Names are resolved built-in first, then in the kernel.
 
 The system prompt casts the model as a tutor in a Python notebook, so examples
@@ -223,6 +230,7 @@ c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
 c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
 c.TryToSolveItConfig.api_key = ""         # or $TRYTOSOLVEIT_API_KEY
 c.TryToSolveItConfig.tool_timeout = 60.0
+c.TryToSolveItConfig.max_context_tokens = 15_000
 ```
 
 OpenCode's gateway is routed per session and rejects requests without an

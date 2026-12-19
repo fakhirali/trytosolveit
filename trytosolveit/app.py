@@ -137,7 +137,7 @@ class TryToSolveItConfig(Configurable):
     model = Unicode(help="Model name to ask for", config=True)
     api_key = Unicode(help="Key sent to the provider", config=True)
     system_prompt = Unicode(DEFAULT_SYSTEM_PROMPT, config=True)
-    max_context_chars = Int(60_000, config=True)
+    max_context_tokens = Int(15_000, config=True)
     temperature = Float(0.2, config=True)
     max_tokens = Int(8192, config=True)
     timeout = Float(120.0, config=True)
@@ -251,7 +251,7 @@ class PromptHandler(APIHandler):
                 content,
                 cell_id,
                 cfg.system_prompt,
-                cfg.max_context_chars,
+                cfg.max_context_tokens,
                 today=date.today().isoformat(),
             )
         except ValueError as exc:
@@ -312,7 +312,7 @@ class PromptHandler(APIHandler):
                                 content,
                                 cell_id,
                                 cfg.system_prompt,
-                                cfg.max_context_chars,
+                                cfg.max_context_tokens,
                                 values,
                                 today=date.today().isoformat(),
                             )

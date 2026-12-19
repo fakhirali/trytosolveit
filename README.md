@@ -138,13 +138,24 @@ of the notebook, and later prompts can just say "use the tool".
 Two tools are always available, in every prompt:
 
 - `web_search(query, count?)` — titles, links and page text from Exa, which
-  needs no API key; DuckDuckGo via `ddgs` if Exa fails.
+  needs no API key; DuckDuckGo via `ddgs` if Exa fails. `count` defaults to 6
+  and is capped at 10; result text is not truncated.
 - `fetch_url(url)` — the readable text of a page, for release notes, docs or
-  JSON APIs.
+  JSON APIs, capped at 4,000 characters.
 
 The model calls them on its own when a fact may have changed since its
 training; the prompt does not need to mention them. Answers that used the web
 are expected to cite the source URL.
+
+## Context
+
+Each prompt is a fresh request. The model gets the system prompt and a labelled
+transcript of every non-skipped cell above it: notes, code and outputs, earlier
+prompts with only their final answers, and values named in backticks. Pinned
+cells are never dropped. When the transcript exceeds `max_context_tokens`
+(default 15,000 tokens, counted with tiktoken), the oldest non-pinned cells are
+dropped whole. Code outputs and kernel values are each capped at 2,000
+characters.
 
 ## Streaming
 

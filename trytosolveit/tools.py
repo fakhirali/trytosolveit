@@ -16,7 +16,7 @@ import httpx
 from ddgs import DDGS
 from jupyter_client import AsyncKernelClient
 
-RESULT_LIMIT = 4000
+RESULT_LIMIT = 4000  # fetch_url pages and notebook tool results
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126 Safari/537.36"
@@ -189,7 +189,7 @@ async def web_search(query: str, count: int = 6) -> str:
             f"{i}. {r['title']}\n{r['url']}\n{r['snippet']}"
             for i, r in enumerate(results, 1)
         )
-    return text[:RESULT_LIMIT] + ("\n… [truncated]" if len(text) > RESULT_LIMIT else "")
+    return text
 
 
 async def fetch_url(url: str) -> str:

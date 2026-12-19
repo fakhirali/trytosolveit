@@ -99,10 +99,39 @@ def test_web_search_reports_when_both_fail(monkeypatch):
     assert "no results" in asyncio.run(tools.web_search("q"))
 
 
-def test_web_search_truncates_exa_text(monkeypatch):
-    async def long(query, count):
-        return "x" * (tools.RESULT_LIMIT + 10)
+def test_web_search_keeps_all_exa_text(monkeypatch):
+    long = "x" * (tools.RESULT_LIMIT + 10)
 
-    monkeypatch.setattr(tools, "_exa_search", long)
+    async def long_reply(query, count):
+        return long
+
+    monkeypatch.setattr(tools, "_exa_search", long_reply)
     text = asyncio.run(tools.web_search("q"))
+    assert text == long
+    assert "… [truncated]" not in text
+
+
+def test_fetch_url_truncates_page_text(monkeypatch):
+    class Response:
+        text = "a" * (tools.RESULT_LIMIT + 100)
+
+        def raise_for_status(self):
+            pass
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def get(self, url):
+            return Response()
+
+    monkeypatch.setattr(tools.httpx, "AsyncClient", Client)
+    text = asyncio.run(tools.fetch_url("https://example.com"))
+    assert text.startswith("a" * tools.RESULT_LIMIT)
     assert text.endswith("… [truncated]")

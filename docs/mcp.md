@@ -64,8 +64,8 @@ async def _session(spec):
   tools from colliding with notebook functions and `web_search`.
 - Results are text only for now: text blocks joined, images reported as
   `[image: png, 42 KB]`, `isError` returned as `error: …`. Truncated at
-  `RESULT_LIMIT` like every other tool result. No exceptions escape a failed
-  call.
+  `RESULT_LIMIT` (the cap used by `fetch_url` and notebook tools). No
+  exceptions escape a failed call.
 
 Cost: every enabled server costs a connection on every prompt run, and `npx`
 cold starts take seconds. Mitigations: disabled-by-default, concurrent
