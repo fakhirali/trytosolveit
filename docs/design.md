@@ -76,7 +76,8 @@ frame; the frontend parses them and repaints the output at most every 80 ms,
 so a long answer appears while it is being written. The frontend keeps the
 thinking passes and tool calls in sequence and renders them as nested
 `<details>` blocks inside one outer `<details>` above the answer. The outer
-block and its nested blocks stay closed while streaming and after it finishes.
+block is open while streaming and closes when the response finishes; nested
+blocks stay closed.
 When the model writes a
 new message after a tool round, a blank line is sent first, so the two
 messages don't run together mid-sentence. An abort of the fetch cancels the

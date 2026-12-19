@@ -420,7 +420,7 @@ function escapeHtml(value: string): string {
 }
 
 /** A single collapsible block for thinking and tool calls, in order. */
-function renderTrace(entries: readonly TraceEntry[]): string {
+function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string {
   const blocks: string[] = [];
   for (const entry of entries) {
     if (entry.kind === 'thinking') {
@@ -461,7 +461,7 @@ function renderTrace(entries: readonly TraceEntry[]): string {
     return '';
   }
   return (
-    '<details>\n' +
+    `<details${streaming ? ' open' : ''}>\n` +
     `${TRACE_SUMMARY}\n\n${blocks.join('\n\n')}\n\n</details>`
   );
 }
@@ -532,9 +532,10 @@ async function runPrompt(
   let modelName = '';
   let tools: ToolCallInfo[] = [];
   let trace: TraceEntry[] = [];
+  let streaming = true;
 
   const answer = (): string => {
-    const traceBlock = renderTrace(trace);
+    const traceBlock = renderTrace(trace, streaming);
     const parts = [traceBlock, text].filter(Boolean);
     return parts.join('\n\n');
   };
@@ -701,8 +702,10 @@ async function runPrompt(
         paint();
       }
     }
+    streaming = false;
     paint(true);
   } catch (error) {
+    streaming = false;
     if (controller.signal.aborted) {
       if (interrupted) {
         try {
