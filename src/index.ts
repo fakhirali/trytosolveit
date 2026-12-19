@@ -399,6 +399,92 @@ function contextCells(cells: any[]): any[] {
   }));
 }
 
+type TraceEntry =
+  | { kind: 'thinking'; text: string }
+  | {
+      kind: 'tool';
+      id?: string;
+      name: string;
+      arguments: Record<string, unknown>;
+      result?: string;
+    };
+
+const TRACE_SUMMARY = '<summary>Thinking and tool calls</summary>';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** A single collapsible block for thinking and tool calls, in order. */
+function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string {
+  const blocks: string[] = [];
+  for (const entry of entries) {
+    if (entry.kind === 'thinking') {
+      const thought = entry.text.trim();
+      if (!thought) {
+        continue;
+      }
+      blocks.push(
+        `<details${streaming ? ' open' : ''}>\n` +
+          '<summary>Thinking</summary>\n\n' +
+          `${thought}\n\n</details>`
+      );
+      continue;
+    }
+    let args = '';
+    try {
+      args = JSON.stringify(entry.arguments ?? {}, null, 2);
+    } catch {
+      args = String(entry.arguments);
+    }
+    const pending = entry.result === undefined;
+    const result = pending
+      ? streaming
+        ? '_Running…_'
+        : '_No result_'
+      : `<pre><code>${escapeHtml(entry.result ?? '')}</code></pre>`;
+    blocks.push(
+      `<details${streaming && pending ? ' open' : ''}>\n` +
+        `<summary>Tool call: <code>${escapeHtml(entry.name)}</code></summary>\n\n` +
+        `**Arguments**\n\n<pre><code>${escapeHtml(args)}</code></pre>\n\n` +
+        `**Result**\n\n${result}\n\n</details>`
+    );
+  }
+  if (!blocks.length) {
+    return '';
+  }
+  return (
+    `<details${streaming ? ' open' : ''}>\n` +
+    `${TRACE_SUMMARY}\n\n${blocks.join('\n\n')}\n\n</details>`
+  );
+}
+
+/** Remove our trace block, leaving the answer markdown. */
+function withoutTrace(markdown: string): string {
+  const trimmed = markdown.replace(/^\s+/, '');
+  if (!trimmed.startsWith('<details')) {
+    return markdown;
+  }
+  const summaryAt = trimmed.indexOf(TRACE_SUMMARY);
+  if (summaryAt < 0 || summaryAt > 120) {
+    return markdown;
+  }
+  const tag = /<\/?details\b[^>]*>/gi;
+  let depth = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tag.exec(trimmed)) !== null) {
+    depth += match[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) {
+      return trimmed.slice(tag.lastIndex).replace(/^\s+/, '');
+    }
+  }
+  return markdown;
+}
+
 async function runPrompt(
   panel: NotebookPanel,
   cell: Cell,
@@ -439,6 +525,17 @@ async function runPrompt(
   let interrupted = false;
   let stopBusy: () => void = () => undefined;
   let text = '';
+  let status = 'Thinking…';
+  let modelName = '';
+  let tools: ToolCallInfo[] = [];
+  let trace: TraceEntry[] = [];
+  let done = false;
+
+  const answer = (): string => {
+    const traceBlock = renderTrace(trace, !done);
+    const parts = [traceBlock, text].filter(Boolean);
+    return parts.join('\n\n');
+  };
 
   try {
     await previous;
@@ -464,9 +561,6 @@ async function runPrompt(
     }
 
     const notebook = model.toJSON() as { cells: any[] };
-    let status = 'Thinking…';
-    let modelName = '';
-    let tools: ToolCallInfo[] = [];
     let painted = 0;
 
     const paint = (force = false): void => {
@@ -476,7 +570,7 @@ async function runPrompt(
       }
       painted = now;
       try {
-        setOutput(cell, text || `_${status}_`, modelName || undefined, tools);
+        setOutput(cell, answer() || `_${status}_`, modelName || undefined, tools);
       } catch {
         // The cell was deleted while the answer was arriving.
       }
@@ -540,23 +634,83 @@ async function runPrompt(
         if (event.type === 'text') {
           text += event.text;
           status = '';
+        } else if (event.type === 'thinking') {
+          const piece = typeof event.text === 'string' ? event.text : '';
+          if (piece) {
+            const last = trace[trace.length - 1];
+            if (last?.kind === 'thinking') {
+              last.text += piece;
+            } else {
+              trace.push({ kind: 'thinking', text: piece });
+            }
+          }
+          status = '';
         } else if (event.type === 'tool') {
+          trace.push({
+            kind: 'tool',
+            id: typeof event.id === 'string' ? event.id : undefined,
+            name: String(event.name ?? ''),
+            arguments:
+              event.arguments && typeof event.arguments === 'object'
+                ? (event.arguments as Record<string, unknown>)
+                : {}
+          });
           status = `Running \`${event.name}\`…`;
+        } else if (event.type === 'tool_result') {
+          for (let i = trace.length - 1; i >= 0; i--) {
+            const entry = trace[i];
+            if (entry.kind !== 'tool') {
+              continue;
+            }
+            if (event.id && entry.id !== event.id) {
+              continue;
+            }
+            if (entry.result === undefined) {
+              entry.result = String(event.result ?? '');
+              break;
+            }
+          }
         } else if (event.type === 'done') {
           modelName = event.model || '';
           tools = event.tools ?? [];
+          // Fill in any call details the result events did not carry.
+          let index = 0;
+          for (const entry of trace) {
+            if (entry.kind !== 'tool') {
+              continue;
+            }
+            const info = tools[index++];
+            if (!info) {
+              continue;
+            }
+            if (entry.result === undefined) {
+              entry.result = info.result;
+            }
+            if (!entry.name) {
+              entry.name = info.name;
+            }
+            if (!Object.keys(entry.arguments).length) {
+              entry.arguments = info.arguments ?? {};
+            }
+          }
         } else if (event.type === 'error') {
           throw new Error(event.message);
         }
         paint();
       }
     }
+    done = true;
     paint(true);
   } catch (error) {
     if (controller.signal.aborted) {
       if (interrupted) {
+        done = true;
         try {
-          setOutput(cell, text ? `${text}\n\n*Interrupted.*` : '*Interrupted.*');
+          const partial = answer();
+          setOutput(
+            cell,
+            partial ? `${partial}\n\n*Interrupted.*` : '*Interrupted.*'
+          );
         } catch {
           // The cell was deleted while the answer was arriving.
         }
@@ -595,11 +749,13 @@ function outputMarkdown(cell: Cell): string {
     .map(out => {
       const data = (out.data ?? {}) as Record<string, unknown>;
       const value = data['text/markdown'];
-      return typeof value === 'string'
-        ? value
-        : Array.isArray(value)
-          ? value.join('')
-          : '';
+      const markdown =
+        typeof value === 'string'
+          ? value
+          : Array.isArray(value)
+            ? value.join('')
+            : '';
+      return withoutTrace(markdown);
     })
     .join('\n');
 }

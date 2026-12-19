@@ -64,17 +64,24 @@ POST /trytosolveit/prompt { path, cell_id }   normal kernel execution
         └── system prompt + transcript + prompt → model, streamed back
         │
         ▼
-Write each text delta into the prompt cell's display_data output (text/markdown)
+Write text deltas, plus thinking and tool calls in a details block, into
+the prompt cell's display_data output (text/markdown)
 ```
 
-The response is newline-delimited JSON, not one payload: `{"type":"text"}` deltas,
-`{"type":"tool","name":…}` when a call is about to run, and a final
+The response is newline-delimited JSON, not one payload: `{"type":"thinking"}`
+and `{"type":"text"}` deltas, `{"type":"tool","name":…,"arguments":{…}}` before a
+call runs, `{"type":"tool_result","result":…}` after, and a final
 `{"type":"done","model":…,"tools":[…]}`. The handler writes and flushes each
 frame; the frontend parses them and repaints the output at most every 80 ms,
-so a long answer appears while it is being written. When the model writes a
+so a long answer appears while it is being written. The frontend keeps the
+thinking passes and tool calls in sequence and renders them as nested
+`<details>` blocks inside one outer `<details>` above the answer. The outer
+block is open while streaming and closed once done. When the model writes a
 new message after a tool round, a blank line is sent first, so the two
 messages don't run together mid-sentence. An abort of the fetch cancels the
-previous run of that cell.
+previous run of that cell. Reasoning from OpenAI-compatible models is passed
+back with tool calls on the next round, as DeepSeek requires. Previous answers
+in the prompt context omit the details block.
 
 The wrapper covers `run`, `runAndAdvance`, `runAndInsert`, `runCells`, and the
 three run-all variants, so every command path behaves the same way. Re-running

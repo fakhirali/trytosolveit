@@ -42,6 +42,7 @@ class Completion:
     model: str
     usage: dict
     tool_calls: list[ToolCall] = field(default_factory=list)
+    thinking: str = ""
 
 
 def _url(base: str, path: str) -> str:
@@ -106,13 +107,16 @@ async def stream(
     tools: list[dict] | None = None,
     run_tool=None,
 ) -> AsyncIterator[dict]:
-    """Yield {"type": "text"|"tool"|"done"} events as the model answers.
+    """Yield streaming events as the model answers.
 
-    "text" carries a delta, "tool" announces a call that is about to run, and
-    "done" carries the final model name and the tool calls that ran.
+    "text" and "thinking" carry deltas, "tool" announces a call with its
+    arguments, "tool_result" carries what it returned, and "done" carries the
+    final model name and the tool calls that ran.
     """
     if cfg.provider == "anthropic":
         result = await _anthropic(messages, cfg, tools, run_tool)
+        if result.thinking:
+            yield {"type": "thinking", "text": result.thinking}
         if result.text:
             yield {"type": "text", "text": result.text}
         yield {
@@ -151,6 +155,8 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
             payload["tools"] = [{"type": "function", "function": t} for t in tools]
 
         text = ""
+        reasoning = ""
+        reasoning_field = ""
         pending: dict[int, dict] = {}
         try:
             async with httpx.AsyncClient(timeout=cfg.timeout) as client:
@@ -175,6 +181,14 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
                         model = chunk.get("model") or model
                         for choice in chunk.get("choices") or []:
                             delta = choice.get("delta") or {}
+                            for key in ("reasoning_content", "reasoning", "thinking"):
+                                thought = delta.get(key)
+                                if isinstance(thought, str) and thought:
+                                    if not reasoning_field:
+                                        reasoning_field = key
+                                    reasoning += thought
+                                    yield {"type": "thinking", "text": thought}
+                                    break
                             piece = delta.get("content")
                             if piece:
                                 if not text and wrote:
@@ -212,7 +226,12 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
             yield {"type": "done", "model": model, "tools": ran}
             return
 
-        convo.append({"role": "assistant", "content": text, "tool_calls": requested})
+        assistant = {"role": "assistant", "content": text, "tool_calls": requested}
+        if reasoning:
+            # Some thinking models (DeepSeek) require their reasoning back
+            # alongside the tool calls on the next round.
+            assistant[reasoning_field or "reasoning_content"] = reasoning
+        convo.append(assistant)
         for call in requested:
             name = call["function"]["name"]
             try:
@@ -221,9 +240,20 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
                 arguments = {}
             if not isinstance(arguments, dict):
                 arguments = {}
-            yield {"type": "tool", "name": name}
+            yield {
+                "type": "tool",
+                "id": call["id"],
+                "name": name,
+                "arguments": arguments,
+            }
             result = await run_tool(name, arguments)
             ran.append({"name": name, "arguments": arguments, "result": result})
+            yield {
+                "type": "tool_result",
+                "id": call["id"],
+                "name": name,
+                "result": result,
+            }
             convo.append(
                 {"role": "tool", "tool_call_id": call["id"], "content": result}
             )
@@ -242,6 +272,7 @@ async def _anthropic(messages, cfg, tools, run_tool) -> Completion:
     }
 
     calls: list[ToolCall] = []
+    thoughts: list[str] = []
     text, data = "", None
     while True:
         payload = {
@@ -263,6 +294,9 @@ async def _anthropic(messages, cfg, tools, run_tool) -> Completion:
         data = await _post("https://api.anthropic.com/v1/messages", payload, headers, cfg.timeout)
         blocks = data.get("content") or []
         text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+        thoughts.extend(
+            b.get("thinking", "") for b in blocks if b.get("type") == "thinking"
+        )
         uses = [b for b in blocks if b.get("type") == "tool_use"]
         if not uses or run_tool is None:
             break
@@ -278,4 +312,10 @@ async def _anthropic(messages, cfg, tools, run_tool) -> Completion:
             )
         convo.append({"role": "user", "content": results})
 
-    return Completion(text, data.get("model", cfg.model), data.get("usage", {}), calls)
+    return Completion(
+        text,
+        data.get("model", cfg.model),
+        data.get("usage", {}),
+        calls,
+        "".join(thoughts),
+    )

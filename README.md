@@ -149,9 +149,16 @@ are expected to cite the source URL.
 ## Streaming
 
 The answer streams into the cell as it is written. The server sends
-newline-delimited JSON (`text` deltas, `tool` notifications, a final `done`
-with the model and calls), and the frontend repaints the cell's markdown at
-most every 80 ms. Re-running a prompt aborts its previous stream.
+newline-delimited JSON (`thinking` and `text` deltas, `tool` and
+`tool_result` notifications, a final `done` with the model and calls), and the
+frontend repaints the cell's markdown at most every 80 ms. Re-running a prompt
+aborts its previous stream.
+
+Thinking and tool calls are collected in order into one collapsible
+`<details>` block above the answer. Inside it, each thinking pass and each tool
+call has its own nested `<details>` block; tool blocks show the arguments and
+result. The block is open while the answer streams and collapses when it
+finishes, leaving the answer visible.
 
 While an answer runs the cell's gutter shows a pulsing **AI…** and the
 notebook's kernel indicator reads busy. Code cells do not wait for the answer:

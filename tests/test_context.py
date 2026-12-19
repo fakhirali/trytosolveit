@@ -115,6 +115,36 @@ def test_earlier_prompt_answers_are_in_context():
     assert user.endswith("Follow up")
 
 
+def test_earlier_prompt_answers_drop_the_trace_block():
+    answer = (
+        "<details>\n<summary>Thinking and tool calls</summary>\n\n"
+        "<details>\n<summary>Thinking</summary>\n\nsecret\n\n</details>\n\n"
+        "<details>\n<summary>Tool call: <code>add</code></summary>\n\n"
+        "args\n\n</details>\n\n</details>\n\nFinal answer"
+    )
+    nb = notebook(
+        cell(
+            "q1",
+            "code",
+            "First question",
+            {"type": "prompt"},
+            outputs=[
+                {
+                    "output_type": "display_data",
+                    "data": {"text/markdown": answer},
+                    "metadata": {},
+                }
+            ],
+        ),
+        make_prompt("p", "Follow up"),
+    )
+    user = build_messages(nb, "p", "s", 10_000)[1]["content"]
+
+    assert "[reply]\nFinal answer" in user
+    assert "secret" not in user
+    assert "Tool call" not in user
+
+
 def test_variable_values_appear_where_they_are_mentioned():
     nb = notebook(
         cell("n", "markdown", "The radius is `r`."),

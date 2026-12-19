@@ -2,7 +2,27 @@
 
 from __future__ import annotations
 
+import re
+
 from .tools import mentioned
+
+TRACE_SUMMARY = "<summary>Thinking and tool calls</summary>"
+
+
+def _without_trace(markdown: str) -> str:
+    """Drop the collapsible thinking/tool trace, keeping the answer."""
+    trimmed = markdown.lstrip()
+    if not trimmed.startswith("<details"):
+        return markdown
+    summary_at = trimmed.find(TRACE_SUMMARY)
+    if summary_at < 0 or summary_at > 140:
+        return markdown
+    depth = 0
+    for match in re.finditer(r"</?details\b[^>]*>", trimmed, re.IGNORECASE):
+        depth += -1 if match.group(0).startswith("</") else 1
+        if depth == 0:
+            return trimmed[match.end():].lstrip()
+    return markdown
 
 
 def _text(value) -> str:
@@ -34,7 +54,7 @@ def _reply(cell: dict) -> str:
         if out.get("output_type") not in ("execute_result", "display_data"):
             continue
         data = out.get("data") or {}
-        text = _text(data.get("text/markdown"))
+        text = _without_trace(_text(data.get("text/markdown")))
         if text.strip():
             parts.append(text.strip())
     return "\n\n".join(parts)
