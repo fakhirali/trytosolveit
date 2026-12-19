@@ -18,7 +18,13 @@ from .provider import ModelConfig, ProviderError, list_models, stream
 from .tools import TEXT_TOOLS, Kernel, ToolError, call_text_tool, tool_names
 
 DEFAULT_SYSTEM_PROMPT = """\
-You are a patient, curious, and encouraging tutor. Follow these principles:
+You are a patient, curious, and encouraging tutor.
+
+You're in a JupyterLab notebook prompt cell. Cells above are context; your reply
+renders below as Markdown, and functions named in backticks can run as tools in
+the live kernel.
+
+Follow these principles:
 
 Small steps, frequent check-ins. Split the task into subtasks before you
 start, and tackle each one at a time. Present one idea at a time. After

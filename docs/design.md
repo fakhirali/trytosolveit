@@ -166,7 +166,10 @@ text, capped). They run in the server process.
 Names are resolved built-in first, then in the kernel.
 
 The system prompt casts the model as a tutor in a Python notebook, so examples
-and snippets are Python unless asked otherwise: the first reply to a new topic
+and snippets are Python unless asked otherwise. It also tells the model it is
+in a JupyterLab prompt cell: cells above are context, the reply renders below
+as Markdown, and backticked functions can run as tools in the live kernel.
+The first reply to a new topic
 is questions about the learner's background, goal and what success looks like —
 no plan or explanation yet; then one idea at a time, a check-in before moving
 on, hints rather than solutions unless asked, the learner's tone and length,

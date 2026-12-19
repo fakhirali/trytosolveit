@@ -34,10 +34,10 @@
   opacity: 0.45;
 }
 
-/* A prompt is prose, so do not render it in the code font. */
+/* A prompt is prose, so use the same font and size as a markdown cell. */
 .jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputArea-editor .cm-content {
-  font-family: var(--jp-ui-font-family);
-  font-size: var(--jp-ui-font-size1);
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size1);
 }
 
 /* Prose, not code: no syntax colours. */

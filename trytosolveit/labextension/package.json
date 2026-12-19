@@ -49,7 +49,7 @@
     "extension": true,
     "outputDir": "trytosolveit/labextension",
     "_build": {
-      "load": "static/remoteEntry.4f2ff3d0911b98f4.js",
+      "load": "static/remoteEntry.16a5f9eff05acfc6.js",
       "extension": "./extension"
     }
   }
