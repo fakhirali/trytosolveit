@@ -166,8 +166,9 @@ notebook's kernel indicator reads busy. Code cells do not wait for the answer:
 Shift+Enter queues the code cell with the kernel and advances right away, even
 mid-answer. Prompts wait in line. Submit another prompt while one is running
 and it waits with a dimmed **AI…** gutter and *Queued…* output, then starts
-when the current answer finishes. Shift+Enter on a prompt leaves a blank code
-cell below right away, so you can keep writing while the answer streams.
+when the current answer finishes. Shift+Enter on a prompt moves to the cell
+below right away, only adding a blank code cell when there is no cell below it,
+so you can keep writing while the answer streams.
 Interrupting the kernel (toolbar stop, Kernel menu) cancels the answer too,
 leaving the partial text marked *Interrupted.*
 

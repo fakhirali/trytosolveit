@@ -904,17 +904,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
     actions.run = withPrompt(app, original.run, runCells, () => undefined);
 
     actions.runAndAdvance = withPrompt(app, original.runAndAdvance, runCells, (nb, start) => {
-      // Shift+Enter on a prompt always leaves a blank code cell below it, in
-      // edit mode, so the next step is typed in a normal cell rather than in
-      // another prompt. An empty code cell already there is reused.
+      // Shift+Enter on a prompt moves to the cell below. If there is no cell
+      // below, leave a blank code cell there in edit mode.
       const index =
         start >= 0 ? Math.min(start, nb.widgets.length - 1) : nb.activeCellIndex;
-      const next = nb.widgets[index + 1];
-      const blank =
-        next?.model.type === 'code' &&
-        !isPrompt(next) &&
-        next.model.sharedModel.getSource().trim() === '';
-      if (!blank) {
+      if (!nb.widgets[index + 1]) {
         nb.model?.sharedModel.insertCell(index + 1, {
           cell_type: 'code',
           metadata: { trusted: true }

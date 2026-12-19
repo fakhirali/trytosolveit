@@ -89,12 +89,11 @@ three run-all variants, so every command path behaves the same way. Re-running
 replaces the previous output. A prompt with no text is never a run: it is
 skipped by the AI and by the kernel, and Shift+Enter still advances past it.
 
-Shift+Enter on a prompt always leaves a blank code cell right below it, active
-and in edit mode, so the next step is typed in a normal cell rather than in
-another prompt. If an empty code cell is already there, it is reused instead of
-inserting a duplicate. The advance happens as soon as the run starts, not when
-the answer finishes, so the next prompt can be typed and queued while the
-current answer streams.
+Shift+Enter on a prompt moves to the cell below, active and in edit mode. It
+only inserts a blank code cell when there is no cell below it; an existing
+prompt, code or markdown cell is used as-is. The advance happens as soon as
+the run starts, not when the answer finishes, so the next prompt can be typed
+and queued while the current answer streams.
 
 ### Prompts one at a time
 
