@@ -814,13 +814,17 @@ function outputMarkdown(cell: Cell): string {
     .join('\n');
 }
 
-/** Fenced code blocks in a markdown string, in order. */
+/** Python fenced code blocks in a markdown string, in order. */
 function codeBlocks(markdown: string): string[] {
   const blocks: string[] = [];
-  const fence = /```[^\n]*\n([\s\S]*?)```/g;
+  const fence = /```([^\n]*)\n([\s\S]*?)```/g;
   let match: RegExpExecArray | null;
   while ((match = fence.exec(markdown)) !== null) {
-    const code = match[1].replace(/\s+$/, '');
+    const language = match[1].trim().split(/\s+/)[0].toLowerCase();
+    if (!/^(py|python|ipython)(\d+(\.\d+)?)?$/.test(language)) {
+      continue;
+    }
+    const code = match[2].replace(/\s+$/, '');
     if (code.trim()) {
       blocks.push(code);
     }

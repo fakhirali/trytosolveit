@@ -73,8 +73,8 @@ Then in a notebook:
 3. Type a question and press **Shift+Enter** (or the toolbar Run button, or
    Ctrl+Enter, or Run All). The question is not sent to the kernel; the answer
    appears as the cell's output, rendered as markdown.
-4. Press **W** on an answered prompt to turn the fenced code blocks in the
-   answer into real code cells, inserted below it in order.
+4. Press **W** on an answered prompt to turn the Python fenced code blocks in
+   the answer into real code cells, inserted below it in order.
 5. Right-click any cell → hide from AI context / pin in AI context.
 
 Prompt cells are marked visually: a blue bar on the left, **AI** where the
@@ -215,7 +215,7 @@ app. Users do not need it; the settings form is the supported path.
 Works in JupyterLab 4.6: prompt cells are tagged code cells and answers stream
 into the cell's output. Shift+Enter, the toolbar, Ctrl/Alt+Enter, Run All and
 Restart & Run All all route through the AI path. **Prompt** is in the cell type
-menu, `P` toggles the mark, `W` turns fenced code blocks into cells, and the
+menu, `P` toggles the mark, `W` turns Python fenced code blocks into cells, and the
 model can call notebook functions named in backticks, `web_search`, and
 `fetch_url`. MCP servers are planned in `docs/mcp.md`; the roadmap is in
 `docs/design.md`.

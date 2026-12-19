@@ -255,8 +255,8 @@ Commands:
   and Raw; choosing any other type drops the mark.
 - `trytosolveit:toggle-skip` / `trytosolveit:toggle-pin` — flip `ai.skipped` /
   `ai.pinned` on the active cell.
-- `trytosolveit:extract-code` — insert the answer's fenced code blocks as code
-  cells below the prompt, in order. Bound to **W** in command mode.
+- `trytosolveit:extract-code` — insert the answer's Python fenced code blocks as
+  code cells below the prompt, in order. Bound to **W** in command mode.
 
 Prompt cells are decorated with a `jp-ai-prompt` class on the cell node: a
 brand-coloured left bar, **AI** in the execution-count gutter, and the prose
