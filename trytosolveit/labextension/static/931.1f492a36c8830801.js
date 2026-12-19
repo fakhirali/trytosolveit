@@ -61,6 +61,7 @@ ${l.join("\n\n")}
 .jp-Notebook .jp-Cell.jp-ai-prompt .jp-InputArea-editor .cm-content {
   font-family: var(--jp-content-font-family);
   font-size: var(--jp-content-font-size1);
+  line-height: var(--jp-content-line-height);
 }
 
 /* Prose, not code: no syntax colours. */
