@@ -428,10 +428,16 @@ function renderTrace(entries: readonly TraceEntry[], streaming: boolean): string
       if (!thought) {
         continue;
       }
+      // A blockquote indents the thought, so it reads differently from the
+      // answer and stays distinct inside the nested details block.
+      const quoted = thought
+        .split('\n')
+        .map(line => (line.trim() ? `> ${line}` : '>'))
+        .join('\n');
       blocks.push(
         `<details${streaming ? ' open' : ''}>\n` +
           '<summary>Thinking</summary>\n\n' +
-          `${thought}\n\n</details>`
+          `${quoted}\n\n</details>`
       );
       continue;
     }
