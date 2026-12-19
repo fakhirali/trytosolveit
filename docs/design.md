@@ -173,8 +173,10 @@ no plan or explanation yet; then one idea at a time, a check-in before moving
 on, hints rather than solutions unless asked, the learner's tone and length,
 and a clean stop with no offers of more. A style guide at the end bans em
 dashes, semicolons between clauses, filler openers, hedges and marketing words.
-The request appends today's date to the transcript, and a research rule asks
-for the current year, recent pages and stated publication dates.
+The request appends today's date to the transcript. It also tells the model to
+search the web first (almost always better than its own knowledge), cite
+sources, check recent pages, and draw flows, structures and systems with
+Mermaid diagrams in fenced ```mermaid blocks.
 A deployment can replace it entirely with `c.TryToSolveItConfig.system_prompt`.
 
 Tool results are not added to future context (only the final answer is), but
