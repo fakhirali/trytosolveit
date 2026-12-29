@@ -44,7 +44,7 @@ Also on any cell:
 
 ```json
 { "ai": { "skipped": true } }   // exclude from context
-{ "ai": { "pinned": true } }    // keep even when trimming
+{ "ai": { "pinned": true } }    // mark as pinned (no trimming now)
 ```
 
 ## Execution flow
@@ -83,13 +83,11 @@ new message after a tool round, a blank line is sent first, so the two
 messages don't run together mid-sentence. An abort of the fetch cancels the
 previous run of that cell. Reasoning from OpenAI-compatible models is passed
 back with tool calls on the next round, as DeepSeek requires. Previous answers
-in the prompt context omit the details block.
+in the prompt context include the details block, so their thinking and tool
+calls are visible too.
 
-The prior cells are sent as one labelled transcript under a token budget
-(`max_context_tokens`, default 15,000, counted locally with tiktoken's
-`o200k_base`). When the transcript exceeds it, the oldest non-pinned cell blocks
-are dropped whole. Code outputs and kernel values are each capped at 2,000
-characters.
+The prior cells are sent as one labelled transcript with no token budget and no
+dropping. Code outputs and kernel values are each capped at 2,000 characters.
 
 The wrapper covers `run`, `runAndAdvance`, `runAndInsert`, `runCells`, and the
 three run-all variants, so every command path behaves the same way. Re-running
@@ -159,7 +157,7 @@ the same connection file:
 
 - `store_history=False`, so the notebook's execution counts and history stay clean.
 - the call is `name(**arguments)`, and the tool result is the printed output
-  plus `repr(return_value)`, capped at 4,000 chars.
+  plus `repr(return_value)`, capped at 16,000 chars.
 - exceptions come back as `ErrorName: message`; the model decides what to do.
 - one assistant turn may request several calls; they are executed in order and
   each result is appended before the next model turn.
@@ -169,7 +167,7 @@ the same connection file:
 Two tools are always offered, so prompts work even with no kernel: `web_search`
 (Exa's hosted MCP endpoint first, keyless; DuckDuckGo via `ddgs`, Yahoo-first,
 if that fails — ad redirects are dropped) and `fetch_url` (HTML stripped to
-text, capped at 4,000 chars). `web_search` is bounded by `count` (1–10) and its
+text, capped at 16,000 chars). `web_search` is bounded by `count` (1–10) and its
 text is not truncated. They run in the server process.
 Names are resolved built-in first, then in the kernel.
 
@@ -190,8 +188,9 @@ external library, and draw flows, structures and systems with Mermaid
 diagrams in fenced ```mermaid blocks.
 A deployment can replace it entirely with `c.TryToSolveItConfig.system_prompt`.
 
-Tool results are not added to future context (only the final answer is), but
-every call is recorded in the answer's output metadata:
+Tool calls and results from earlier prompts reach the model through the stored
+answer markdown (the details block). Every call is also recorded in the answer's
+output metadata:
 
 ```json
 { "ai": { "model": "…", "tools": [
@@ -230,7 +229,6 @@ c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
 c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
 c.TryToSolveItConfig.api_key = ""         # or $TRYTOSOLVEIT_API_KEY
 c.TryToSolveItConfig.tool_timeout = 60.0
-c.TryToSolveItConfig.max_context_tokens = 15_000
 ```
 
 OpenCode's gateway is routed per session and rejects requests without an
@@ -291,5 +289,5 @@ All four menu commands are also in the command palette under **TryToSolveIt**.
 3. **v0.3** — streaming, "apply code fences as cells", built-in web search.
    *Done: verified live — delta events paint the answer, `W` inserts cells,
    web_search/fetch_url answer from live sources.*
-4. **v0.4** — context controls UI (token counter, pin/skip badges), cell toolbar.
+4. **v0.4** — context controls UI (skip badge), cell toolbar.
 5. **v0.5** — approval cards for tool calls, plus file/terminal tools.

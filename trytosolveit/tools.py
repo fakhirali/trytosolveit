@@ -16,7 +16,7 @@ import httpx
 from ddgs import DDGS
 from jupyter_client import AsyncKernelClient
 
-RESULT_LIMIT = 4000  # fetch_url pages and notebook tool results
+RESULT_LIMIT = 16000  # fetch_url pages and notebook tool results
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126 Safari/537.36"

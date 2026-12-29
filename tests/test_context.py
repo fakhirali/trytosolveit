@@ -34,7 +34,7 @@ def test_includes_notes_code_and_outputs():
         ),
         make_prompt(),
     )
-    [system, user] = build_messages(nb, "p", "Be brief.", 10_000)
+    [system, user] = build_messages(nb, "p", "Be brief.")
 
     assert system["content"] == "Be brief."
     assert "[note]\nSome notes" in user["content"]
@@ -45,7 +45,7 @@ def test_includes_notes_code_and_outputs():
 
 def test_today_is_appended_when_given():
     user = build_messages(
-        notebook(make_prompt()), "p", "s", 10_000, today="2026-12-11"
+        notebook(make_prompt()), "p", "s", today="2026-12-11"
     )[1]["content"]
 
     assert user.endswith("Today is 2026-12-11.")
@@ -57,38 +57,27 @@ def test_skipped_cells_are_excluded():
         cell("b", "markdown", "hide this", {"skipped": True}),
         make_prompt(),
     )
-    user = build_messages(nb, "p", "s", 10_000)[1]["content"]
+    user = build_messages(nb, "p", "s")[1]["content"]
     assert "keep this" in user
     assert "hide this" not in user
 
 
 def test_cells_after_the_prompt_are_ignored():
     nb = notebook(make_prompt(), cell("after", "markdown", "later"))
-    user = build_messages(nb, "p", "s", 10_000)[1]["content"]
+    user = build_messages(nb, "p", "s")[1]["content"]
     assert "later" not in user
-
-
-def test_trimming_keeps_pinned_cells():
-    nb = notebook(
-        cell("old", "markdown", "old words " * 100),
-        cell("pin", "markdown", "pinned text", {"pinned": True}),
-        make_prompt(),
-    )
-    user = build_messages(nb, "p", "s", max_tokens=10)[1]["content"]
-    assert "pinned text" in user
-    assert "old words " not in user
 
 
 def test_rejects_non_prompt_cell():
     nb = notebook(cell("c", "code", "1 + 1"))
     with pytest.raises(ValueError):
-        build_messages(nb, "c", "s", 10_000)
+        build_messages(nb, "c", "s")
 
 
 def test_rejects_an_empty_prompt():
     for source in ("", "  \n "):
         with pytest.raises(ValueError):
-            build_messages(notebook(make_prompt(source=source)), "p", "s", 10_000)
+            build_messages(notebook(make_prompt(source=source)), "p", "s")
 
 
 def test_earlier_prompt_answers_are_in_context():
@@ -108,14 +97,14 @@ def test_earlier_prompt_answers_are_in_context():
         ),
         make_prompt("p", "Follow up"),
     )
-    user = build_messages(nb, "p", "s", 10_000)[1]["content"]
+    user = build_messages(nb, "p", "s")[1]["content"]
 
     assert "[prompt]\nFirst question" in user
     assert "[reply]\nFirst answer" in user
     assert user.endswith("Follow up")
 
 
-def test_earlier_prompt_answers_drop_the_trace_block():
+def test_earlier_prompt_answers_keep_the_trace_block():
     answer = (
         "<details>\n<summary>Thinking and tool calls</summary>\n\n"
         "<details>\n<summary>Thinking</summary>\n\nsecret\n\n</details>\n\n"
@@ -138,11 +127,12 @@ def test_earlier_prompt_answers_drop_the_trace_block():
         ),
         make_prompt("p", "Follow up"),
     )
-    user = build_messages(nb, "p", "s", 10_000)[1]["content"]
+    user = build_messages(nb, "p", "s")[1]["content"]
 
-    assert "[reply]\nFinal answer" in user
-    assert "secret" not in user
-    assert "Tool call" not in user
+    assert "[reply]\n" + answer in user
+    assert "secret" in user
+    assert "Tool call" in user
+    assert "Final answer" in user
 
 
 def test_variable_values_appear_where_they_are_mentioned():
@@ -151,7 +141,7 @@ def test_variable_values_appear_where_they_are_mentioned():
         cell("c", "code", "r = 2.5"),
         make_prompt("p", "What is the area of `r` squared?"),
     )
-    user = build_messages(nb, "p", "s", 10_000, {"r": "2.5"})[1]["content"]
+    user = build_messages(nb, "p", "s", {"r": "2.5"})[1]["content"]
 
     assert "[note]\nThe radius is `r`.\n[value]\nr = 2.5" in user
     assert user.endswith("What is the area of `r` squared?\n\n[value]\nr = 2.5")
@@ -162,6 +152,6 @@ def test_values_only_where_the_name_is_mentioned():
         cell("c", "code", "x = 1"),
         make_prompt("p", "No names here"),
     )
-    user = build_messages(nb, "p", "s", 10_000, {"x": "1"})[1]["content"]
+    user = build_messages(nb, "p", "s", {"x": "1"})[1]["content"]
 
     assert "[value]" not in user

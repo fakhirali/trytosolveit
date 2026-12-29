@@ -2,45 +2,7 @@
 
 from __future__ import annotations
 
-import re
-from functools import lru_cache
-
 from .tools import mentioned
-
-TRACE_SUMMARY = "<summary>Thinking and tool calls</summary>"
-
-
-@lru_cache(maxsize=1)
-def _encoding():
-    try:
-        import tiktoken
-        return tiktoken.get_encoding("o200k_base")
-    except Exception:  # noqa: BLE001 - fall back to a rough estimate
-        return None
-
-
-def count_tokens(text: str) -> int:
-    """Approximate model tokens, using tiktoken when available."""
-    encoding = _encoding()
-    if encoding is None:
-        return (len(text) + 3) // 4
-    return len(encoding.encode(text))
-
-
-def _without_trace(markdown: str) -> str:
-    """Drop the collapsible thinking/tool trace, keeping the answer."""
-    trimmed = markdown.lstrip()
-    if not trimmed.startswith("<details"):
-        return markdown
-    summary_at = trimmed.find(TRACE_SUMMARY)
-    if summary_at < 0 or summary_at > 140:
-        return markdown
-    depth = 0
-    for match in re.finditer(r"</?details\b[^>]*>", trimmed, re.IGNORECASE):
-        depth += -1 if match.group(0).startswith("</") else 1
-        if depth == 0:
-            return trimmed[match.end():].lstrip()
-    return markdown
 
 
 def _text(value) -> str:
@@ -72,7 +34,7 @@ def _reply(cell: dict) -> str:
         if out.get("output_type") not in ("execute_result", "display_data"):
             continue
         data = out.get("data") or {}
-        text = _without_trace(_text(data.get("text/markdown")))
+        text = _text(data.get("text/markdown"))
         if text.strip():
             parts.append(text.strip())
     return "\n\n".join(parts)
@@ -128,7 +90,6 @@ def build_messages(
     nb: dict,
     cell_id: str,
     system_prompt: str,
-    max_tokens: int,
     values: dict[str, str] | None = None,
     today: str = "",
 ) -> list[dict]:
@@ -146,24 +107,12 @@ def build_messages(
         raise ValueError(f"prompt cell {cell_id!r} is empty")
 
     blocks = [
-        (bool(_ai(c).get("pinned")), block, count_tokens(block))
+        block
         for c in cells[:index]
         for block in [_block(c, values)]
         if block
     ]
-
-    # Trim oldest non-pinned blocks until the transcript fits.
-    total = sum(tokens for _, _, tokens in blocks)
-    while blocks and total > max_tokens:
-        for i, (pinned, _, tokens) in enumerate(blocks):
-            if not pinned:
-                blocks.pop(i)
-                total -= tokens
-                break
-        else:
-            break
-
-    transcript = "\n\n".join(block for _, block, _ in blocks)
+    transcript = "\n\n".join(blocks)
     content = f"{transcript}\n\n---\n\n{prompt}" if transcript else prompt
     extra = _values(prompt, values)
     if extra:
