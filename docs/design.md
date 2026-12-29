@@ -75,8 +75,9 @@ call runs, `{"type":"tool_result","result":…}` after, and a final
 frame; the frontend parses them and repaints the output at most every 80 ms,
 so a long answer appears while it is being written. The frontend keeps the
 thinking passes and tool calls in sequence and renders them as nested
-`<details>` blocks inside one outer `<details>` above the answer. The outer
-block is open while streaming and closes when the response finishes; nested
+`<details>` blocks inside one outer `<details>` above the answer. Running a
+prompt expands its cell output if it was collapsed. The outer block is open
+while streaming and closes when the response finishes; nested
 blocks start closed and keep their open state across streaming repaints.
 When the model writes a
 new message after a tool round, a blank line is sent first, so the two

@@ -507,6 +507,8 @@ async function runPrompt(
     return;
   }
   const cellId = cell.model.id;
+  // A prompt that runs shows its output, even if the cell was collapsed before.
+  (cell as unknown as { outputHidden: boolean }).outputHidden = false;
   running.get(cellId)?.abort();
   const controller = new AbortController();
   running.set(cellId, controller);
