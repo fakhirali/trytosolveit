@@ -50,7 +50,7 @@ Also on any cell:
 ## Execution flow
 
 ```
-Shift+Enter / toolbar Run / Run All
+Shift+Enter / toolbar Run / Ctrl+Enter
         │
         ▼
 NotebookActions run* wrapper: is the cell metadata ai.type == "prompt"?
@@ -90,9 +90,11 @@ The prior cells are sent as one labelled transcript with no token budget and no
 dropping. Code outputs and kernel values are each capped at 2,000 characters.
 
 The wrapper covers `run`, `runAndAdvance`, `runAndInsert`, `runCells`, and the
-three run-all variants, so every command path behaves the same way. Re-running
-replaces the previous output. A prompt with no text is never a run: it is
-skipped by the AI and by the kernel, and Shift+Enter still advances past it.
+three run-all variants. Single-cell run paths send prompt cells to the model;
+the run-all variants and `runCells` (Restart & Run All) filter prompt cells out
+and only execute ordinary code and markdown cells. Re-running replaces the
+previous output. A prompt with no text is never a run: it is skipped by the AI
+and by the kernel, and Shift+Enter still advances past it.
 
 Shift+Enter on a prompt moves to the cell below, active and in edit mode. It
 only inserts a blank code cell when there is no cell below it; an existing
@@ -265,9 +267,9 @@ through cell metadata signals on every open notebook.
 
 Run handling is not a keybinding: the extension wraps the `NotebookActions`
 run functions (`run`, `runAndAdvance`, `runAndInsert`, `runCells`, `runAll`,
-`runAllAbove`, `runAllBelow`). Those are what Shift+Enter, Ctrl/Alt+Enter, the
-toolbar, the Run menu and Restart & Run All call, so prompt cells are handled
-consistently on every path.
+`runAllAbove`, `runAllBelow`). Shift+Enter, Ctrl/Alt+Enter and the toolbar ask
+the model for prompt cells; the Run All variants and Restart & Run All skip
+them.
 
 All four menu commands are also in the command palette under **TryToSolveIt**.
 
@@ -282,10 +284,9 @@ All four menu commands are also in the command palette under **TryToSolveIt**.
 
 1. **v0.1** — server extension + prompt/reply loop, OpenAI-compatible + Anthropic.
    *Done.*
-2. **v0.2** — answers as the prompt cell's output; every run path routed through
-   the AI executor.
-   *Done: verified in JupyterLab 4.6 (Shift+Enter, toolbar, Ctrl/Alt+Enter,
-   Run All, Restart & Run All).*
+2. **v0.2** — answers as the prompt cell's output; run paths routed through the
+   AI executor (Run All and Restart & Run All later changed to skip prompts).
+   *Done: verified in JupyterLab 4.6 (Shift+Enter, toolbar, Ctrl/Alt+Enter).*
 3. **v0.3** — streaming, "apply code fences as cells", built-in web search.
    *Done: verified live — delta events paint the answer, `W` inserts cells,
    web_search/fetch_url answer from live sources.*

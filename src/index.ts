@@ -912,10 +912,21 @@ function withPrompt(
   original: RunFunction,
   runCells: RunFunction,
   after: (notebook: Notebook, start: number) => void,
-  all?: (notebook: Notebook) => readonly Cell[]
+  all?: (notebook: Notebook) => readonly Cell[],
+  skipPrompts = false
 ): RunFunction {
   return async (notebook, ...rest) => {
     const cells = all ? all(notebook) : selectedCells(notebook);
+    if (skipPrompts) {
+      // Bulk runs leave prompt cells alone: no request, no kernel execution.
+      const runnable = cells.filter(cell => meta(cell).type !== 'prompt');
+      const start = notebook.activeCellIndex;
+      const done = runnable.length
+        ? runCells(notebook, runnable, ...rest)
+        : Promise.resolve(true);
+      after(notebook, start);
+      return done;
+    }
     if (!hasPrompt(cells)) {
       // Only empty prompts selected: nothing to run, but still advance.
       if (blankPrompts(cells)) {
@@ -989,7 +1000,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
         nb.activeCellIndex = nb.widgets.length;
         nb.deselectAll();
       },
-      nb => nb.widgets
+      nb => nb.widgets,
+      true
     );
 
     actions.runAllAbove = withPrompt(
@@ -997,7 +1009,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       original.runAllAbove,
       runCells,
       nb => nb.deselectAll(),
-      nb => nb.widgets.slice(0, nb.activeCellIndex)
+      nb => nb.widgets.slice(0, nb.activeCellIndex),
+      true
     );
 
     actions.runAllBelow = withPrompt(
@@ -1008,18 +1021,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
         nb.activeCellIndex = nb.widgets.length;
         nb.deselectAll();
       },
-      nb => nb.widgets.slice(nb.activeCellIndex)
+      nb => nb.widgets.slice(nb.activeCellIndex),
+      true
     );
 
     // Restart & Run All calls runCells directly (not runAll).
     actions.runCells = async (nb, cells: readonly Cell[], ...rest) => {
-      if (!hasPrompt(cells)) {
-        if (blankPrompts(cells)) {
-          return true;
-        }
-        return runCells(nb, cells, ...rest);
+      const runnable = cells.filter(cell => meta(cell).type !== 'prompt');
+      if (!runnable.length) {
+        return true;
       }
-      return runWithAI(app, nb, cells, rest, runCells);
+      return runCells(nb, runnable, ...rest);
     };
 
     commands.addCommand('trytosolveit:insert-prompt', {

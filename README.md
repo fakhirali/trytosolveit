@@ -71,8 +71,8 @@ Then in a notebook:
    the type. Changing a cell to markdown drops its output, so copy an answer
    you want to keep, or press **W** to turn its code into cells first.
 3. Type a question and press **Shift+Enter** (or the toolbar Run button, or
-   Ctrl+Enter, or Run All). The question is not sent to the kernel; the answer
-   appears as the cell's output, rendered as markdown.
+   Ctrl+Enter). The question is not sent to the kernel; the answer appears as
+   the cell's output, rendered as markdown. Run All skips prompt cells.
 4. Press **W** on an answered prompt to turn the Python fenced code blocks in
    the answer into real code cells, inserted below it in order.
 5. Right-click any cell → hide from AI context / pin in AI context.
@@ -80,8 +80,9 @@ Then in a notebook:
 Prompt cells are marked visually: a blue bar on the left, **AI** where the
 execution count normally sits, and the question rendered as plain prose (UI
 font, no syntax colours, no auto-indent, so Enter always starts a new line at
-the left margin). An empty prompt never runs: no request, no output, no kernel
-execution, so a prompt you have not typed yet costs nothing in Run All.
+the left margin). Run All leaves prompt cells alone: no request, no output, no
+kernel execution, so only code and markdown cells run. An empty prompt never
+runs on any path either.
 
 Cell metadata is plain JSON: `{"ai": {"type": "prompt"}}`. The answer is a
 normal `display_data` output (`text/markdown` + `text/plain`). Notebooks stay
@@ -212,8 +213,9 @@ app. Users do not need it; the settings form is the supported path.
 ## Status
 
 Works in JupyterLab 4.6: prompt cells are tagged code cells and answers stream
-into the cell's output. Shift+Enter, the toolbar, Ctrl/Alt+Enter, Run All and
-Restart & Run All all route through the AI path. **Prompt** is in the cell type
+into the cell's output. Shift+Enter, the toolbar, and Ctrl/Alt+Enter route
+through the AI path; Run All, Run All Above/Below and Restart & Run All skip
+prompt cells. **Prompt** is in the cell type
 menu, `P` toggles the mark, `W` turns Python fenced code blocks into cells, and the
 model can call notebook functions named in backticks, `web_search`, and
 `fetch_url`. MCP servers are planned in `docs/mcp.md`; the roadmap is in
