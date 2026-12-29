@@ -87,7 +87,7 @@ in the prompt context include the details block, so their thinking and tool
 calls are visible too.
 
 The prior cells are sent as one labelled transcript with no token budget and no
-dropping. Code outputs and kernel values are each capped at 2,000 characters.
+dropping, and code outputs and kernel values are not truncated.
 
 The wrapper covers `run`, `runAndAdvance`, `runAndInsert`, `runCells`, and the
 three run-all variants. Single-cell run paths send prompt cells to the model;
@@ -149,8 +149,8 @@ required.
 
 Backticked names that are not callable are values: the server asks the kernel
 for `repr(value)` and `build_messages` adds a `[value]` block (`name = repr`)
-directly after the cell text that mentions the name, truncated to 2,000
-characters. That keeps the substitution in place instead of dumping a list of
+directly after the cell text that mentions the name. That keeps the
+substitution in place instead of dumping a list of
 variables at the end. A missing name, or an unrepresentable one, is skipped.
 
 The schemas are sent as `tools` on the completion. When the model calls one, the
@@ -159,7 +159,7 @@ the same connection file:
 
 - `store_history=False`, so the notebook's execution counts and history stay clean.
 - the call is `name(**arguments)`, and the tool result is the printed output
-  plus `repr(return_value)`, capped at 16,000 chars.
+  plus `repr(return_value)`, not truncated.
 - exceptions come back as `ErrorName: message`; the model decides what to do.
 - one assistant turn may request several calls; they are executed in order and
   each result is appended before the next model turn.
@@ -169,8 +169,8 @@ the same connection file:
 Two tools are always offered, so prompts work even with no kernel: `web_search`
 (Exa's hosted MCP endpoint first, keyless; DuckDuckGo via `ddgs`, Yahoo-first,
 if that fails — ad redirects are dropped) and `fetch_url` (HTML stripped to
-text, capped at 16,000 chars). `web_search` is bounded by `count` (1–10) and its
-text is not truncated. They run in the server process.
+text, not truncated). `web_search` is bounded by `count` (1–10) and its text is
+not truncated either. They run in the server process.
 Names are resolved built-in first, then in the kernel.
 
 The system prompt casts the model as a tutor in a Python notebook, so examples

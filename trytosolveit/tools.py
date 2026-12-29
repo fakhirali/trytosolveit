@@ -16,7 +16,6 @@ import httpx
 from ddgs import DDGS
 from jupyter_client import AsyncKernelClient
 
-RESULT_LIMIT = 16000  # fetch_url pages and notebook tool results
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126 Safari/537.36"
@@ -208,10 +207,7 @@ async def fetch_url(url: str) -> str:
     page = re.sub(
         r"(?is)<(script|style|noscript|nav|footer|svg)[^>]*>.*?</\1>", " ", resp.text
     )
-    text = _plain(page)
-    return text[:RESULT_LIMIT] + (
-        "\n… [truncated]" if len(text) > RESULT_LIMIT else ""
-    )
+    return _plain(page)
 
 
 async def call_text_tool(name: str, arguments: dict) -> str | None:
@@ -242,7 +238,7 @@ def _trytosolveit_resolve():
                 text = repr(value)
             except Exception:
                 text = "<unrepresentable>"
-            values[name] = text[:2000] + ("… [truncated]" if len(text) > 2000 else "")
+            values[name] = text
             continue
         try:
             sig = inspect.signature(value)
@@ -351,5 +347,4 @@ class Kernel:
             text = await self._run(_call_code(name, arguments), timeout)
         except ToolError as exc:
             return f"error: {exc}"
-        text = text or "(no output)"
-        return text[:RESULT_LIMIT] + ("\n… [truncated]" if len(text) > RESULT_LIMIT else "")
+        return text or "(no output)"

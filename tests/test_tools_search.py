@@ -100,7 +100,7 @@ def test_web_search_reports_when_both_fail(monkeypatch):
 
 
 def test_web_search_keeps_all_exa_text(monkeypatch):
-    long = "x" * (tools.RESULT_LIMIT + 10)
+    long = "x" * 20_000
 
     async def long_reply(query, count):
         return long
@@ -111,9 +111,9 @@ def test_web_search_keeps_all_exa_text(monkeypatch):
     assert "… [truncated]" not in text
 
 
-def test_fetch_url_truncates_page_text(monkeypatch):
+def test_fetch_url_keeps_all_page_text(monkeypatch):
     class Response:
-        text = "a" * (tools.RESULT_LIMIT + 100)
+        text = "a" * 20_100
 
         def raise_for_status(self):
             pass
@@ -133,5 +133,4 @@ def test_fetch_url_truncates_page_text(monkeypatch):
 
     monkeypatch.setattr(tools.httpx, "AsyncClient", Client)
     text = asyncio.run(tools.fetch_url("https://example.com"))
-    assert text.startswith("a" * tools.RESULT_LIMIT)
-    assert text.endswith("… [truncated]")
+    assert text == "a" * 20_100

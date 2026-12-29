@@ -14,7 +14,7 @@ def _ai(cell: dict) -> dict:
     return ai if isinstance(ai, dict) else {}
 
 
-def _output(cell: dict, limit: int = 2000) -> str:
+def _output(cell: dict) -> str:
     parts = []
     for out in cell.get("outputs", []) or []:
         if out.get("output_type") == "stream":
@@ -23,8 +23,7 @@ def _output(cell: dict, limit: int = 2000) -> str:
             parts.append(_text((out.get("data") or {}).get("text/plain")))
         elif out.get("output_type") == "error":
             parts.append(f"{out.get('ename', 'Error')}: {out.get('evalue', '')}")
-    text = "\n".join(p.strip() for p in parts if p.strip())
-    return text[:limit] + "\n… [truncated]" if len(text) > limit else text
+    return "\n".join(p.strip() for p in parts if p.strip())
 
 
 def _reply(cell: dict) -> str:

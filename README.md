@@ -120,7 +120,7 @@ The radius is `r` — what is the area?
 r = 2.5
 ```
 
-Values are capped at 2,000 characters and only appear in cells that name them.
+Values are not truncated and only appear in cells that name them.
 
 Calls are recorded in the output's metadata (not in the conversation):
 
@@ -142,7 +142,7 @@ Two tools are always available, in every prompt:
   needs no API key; DuckDuckGo via `ddgs` if Exa fails. `count` defaults to 6
   and is capped at 10; result text is not truncated.
 - `fetch_url(url)` — the readable text of a page, for release notes, docs or
-  JSON APIs, capped at 16,000 characters.
+  JSON APIs, not truncated.
 
 The model calls them on its own when a fact may have changed since its
 training; the prompt does not need to mention them. Answers that used the web
@@ -154,8 +154,7 @@ Each prompt is a fresh request. The model gets the system prompt and a labelled
 transcript of every non-skipped cell above it: notes, code and outputs, earlier
 prompts with their thinking, tool calls and final answers, and values named in
 backticks. Nothing
-is trimmed for length. Code outputs and kernel values are each capped at 2,000
-characters.
+is trimmed for length, and code outputs and kernel values are not truncated.
 
 ## Streaming
 
