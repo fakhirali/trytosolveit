@@ -77,6 +77,29 @@ def test_exa_error_reply_raises():
         run(handler(response))
 
 
+def test_exa_rate_limit_notice_raises():
+    notice = (
+        "You've hit Exa's free MCP rate limit. Sign in to a free Exa account "
+        "for dedicated rate limits."
+    )
+    response = httpx.Response(200, json=reply(notice))
+    with pytest.raises(ValueError):
+        run(handler(response))
+
+
+def test_web_search_falls_back_when_exa_rate_limited(monkeypatch):
+    async def limited(query, count):
+        raise ValueError("exa: You've hit Exa's free MCP rate limit.")
+
+    monkeypatch.setattr(tools, "_exa_search", limited)
+    monkeypatch.setattr(
+        tools,
+        "_search",
+        lambda q, c: [{"title": "T", "url": "https://e.com", "snippet": "S"}],
+    )
+    assert asyncio.run(tools.web_search("q", 3)) == "1. T\nhttps://e.com\nS"
+
+
 def test_web_search_falls_back_to_ddgs(monkeypatch):
     async def down(query, count):
         raise httpx.ConnectError("exa is down")

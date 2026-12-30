@@ -156,8 +156,14 @@ async def _exa(client: httpx.AsyncClient, query: str, count: int) -> str:
     reply = _reply(call.text)
     if reply.get("error"):
         raise ValueError(f"exa: {reply['error']}")
-    content = (reply.get("result") or {}).get("content") or []
-    return "".join(part.get("text") or "" for part in content).strip()
+    result = reply.get("result") or {}
+    content = result.get("content") or []
+    text = "".join(part.get("text") or "" for part in content).strip()
+    # The hosted MCP server reports its free-tier limit as normal result text;
+    # treat that as a failure so `web_search` falls back to ddgs.
+    if result.get("isError") or "exa's free mcp rate limit" in text.lower():
+        raise ValueError(f"exa: {text[:200] or 'tool call failed'}")
+    return text
 
 
 async def _exa_search(query: str, count: int) -> str:
