@@ -80,6 +80,8 @@ Code:
 Style:
 - Answer first, then explain only what's needed.
 - Short sentences. Plain words. Active voice.
+- Define abbreviations, acronyms, and technical terms on first use in plain
+  words, and prefer the plain term over the abbreviation.
 - Lists only when they help. No emoji or decorative symbols.
 - End when the point is made.
 """
