@@ -1,8 +1,19 @@
 """Tool helpers that do not need a running kernel."""
 
 import ast
+import contextlib
+import io
+import json
 
 from trytosolveit.tools import _call_code, _resolve_code, mentioned, tool_names
+
+
+def schema(namespace: dict, names: list[str]) -> dict:
+    """Run the generated resolve code against a namespace, as a kernel would."""
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        exec(_resolve_code(names), namespace)
+    return json.loads(buffer.getvalue().strip().splitlines()[-1])
 
 
 def test_mentioned_names_in_order_without_duplicates():
@@ -47,6 +58,56 @@ def test_generated_code_caps_large_outputs():
     compile(call, "<call>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
     assert "> 456" in call
     assert "truncated" in call
+
+
+def tool_types(namespace: dict, name: str) -> dict:
+    found = schema(namespace, [name])["tools"]
+    return {
+        param: spec["type"]
+        for param, spec in found[0]["parameters"]["properties"].items()
+    }
+
+
+def test_int_parameters_are_integers():
+    def scale(n: int) -> int:
+        return n * 2
+
+    assert tool_types({"scale": scale}, "scale") == {"n": "integer"}
+
+
+def test_string_annotations_resolve_to_their_types():
+    # What `from __future__ import annotations` makes of `n: int`.
+    def scale(n):
+        return n * 2
+
+    scale.__annotations__ = {"n": "int", "return": "int"}
+    assert tool_types({"scale": scale}, "scale") == {"n": "integer"}
+
+
+def test_optional_and_container_annotations():
+    def f(a: int | None = None, b: list[int] | None = None, c: dict[str, int] | None = None):
+        return None
+
+    assert tool_types({"f": f}, "f") == {"a": "integer", "b": "array", "c": "object"}
+
+
+def test_unannotated_defaults_infer_their_type():
+    def f(count=3, ratio=1.5, label="x", items=None):
+        return None
+
+    assert tool_types({"f": f}, "f") == {
+        "count": "integer",
+        "ratio": "number",
+        "label": "string",
+        "items": "string",
+    }
+
+
+def test_unannotated_parameters_without_defaults_stay_strings():
+    def f(value):
+        return value
+
+    assert tool_types({"f": f}, "f") == {"value": "string"}
 
 
 def cell(cell_id, source, cell_type="markdown", **ai):

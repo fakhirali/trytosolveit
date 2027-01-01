@@ -236,10 +236,28 @@ async def call_text_tool(name: str, arguments: dict) -> str | None:
 def _resolve_code(names: list[str], max_value_chars: int = MAX_VALUE_CHARS) -> str:
     marker = json.dumps(TRUNCATED)
     return f"""
-import inspect as _inspect, json as _json
+import inspect as _inspect, json as _json, types as _types, typing as _typing
+def _trytosolveit_kind(annotation, default):
+    simple = {{int: "integer", float: "number", bool: "boolean",
+               str: "string", list: "array", dict: "object"}}
+    if annotation is _inspect.Parameter.empty:
+        if default is _inspect.Parameter.empty:
+            return "string"
+        return simple.get(type(default), "string")
+    origin = _typing.get_origin(annotation)
+    if origin in (_typing.Union, _types.UnionType):
+        members = [a for a in _typing.get_args(annotation) if a is not type(None)]
+        return _trytosolveit_kind(members[0], default) if len(members) == 1 else "string"
+    if origin in (list, set, tuple, frozenset):
+        return "array"
+    if origin is dict:
+        return "object"
+    if isinstance(annotation, str):
+        return {{"int": "integer", "float": "number", "bool": "boolean",
+                 "str": "string", "list": "array", "dict": "object"}}.get(
+            annotation.strip(), "string")
+    return simple.get(annotation, "string")
 def _trytosolveit_resolve():
-    types = {{int: "integer", float: "number", bool: "boolean",
-              str: "string", list: "array", dict: "object"}}
     missing = object()
     limit = {max_value_chars}
     tools, values = [], {{}}
@@ -260,11 +278,20 @@ def _trytosolveit_resolve():
             sig = _inspect.signature(value)
         except (TypeError, ValueError):
             continue
+        try:
+            # String annotations (from __future__ import annotations) and
+            # forward references resolve to real types through get_type_hints.
+            hints = _typing.get_type_hints(value) if (
+                _inspect.isfunction(value) or _inspect.ismethod(value)
+            ) else {{}}
+        except Exception:
+            hints = {{}}
         props, required = {{}}, []
         for p in sig.parameters.values():
             if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
                 continue
-            props[p.name] = {{"type": types.get(p.annotation, "string")}}
+            annotation = hints.get(p.name, p.annotation)
+            props[p.name] = {{"type": _trytosolveit_kind(annotation, p.default)}}
             if p.default is _inspect.Parameter.empty:
                 required.append(p.name)
         doc = _inspect.getdoc(value) or ""
@@ -279,7 +306,8 @@ try:
     print(_json.dumps(_trytosolveit_resolve()))
 finally:
     for _trytosolveit_name in (
-        "_trytosolveit_resolve", "_inspect", "_json", "_trytosolveit_name",
+        "_trytosolveit_kind", "_trytosolveit_resolve",
+        "_inspect", "_json", "_types", "_typing", "_trytosolveit_name",
     ):
         globals().pop(_trytosolveit_name, None)
 """
