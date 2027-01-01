@@ -47,6 +47,12 @@ FETCH_URL = {
 
 TEXT_TOOLS = [WEB_SEARCH, FETCH_URL]
 
+# Tool results go into the model's context and values are pinned into the
+# prompt, so cap both: one large repr should not flood the conversation.
+MAX_TOOL_OUTPUT = 20_000
+MAX_VALUE_CHARS = 2_000
+TRUNCATED = "… (truncated)"
+
 
 class ToolError(RuntimeError):
     """Tools could not be reached; the message is safe to show to the user."""
@@ -227,13 +233,15 @@ async def call_text_tool(name: str, arguments: dict) -> str | None:
         return f"error: bad arguments for {name}: {exc}"
 
 
-def _resolve_code(names: list[str]) -> str:
+def _resolve_code(names: list[str], max_value_chars: int = MAX_VALUE_CHARS) -> str:
+    marker = json.dumps(TRUNCATED)
     return f"""
-import inspect, json
+import inspect as _inspect, json as _json
 def _trytosolveit_resolve():
     types = {{int: "integer", float: "number", bool: "boolean",
               str: "string", list: "array", dict: "object"}}
     missing = object()
+    limit = {max_value_chars}
     tools, values = [], {{}}
     for name in {json.dumps(names)}:
         value = globals().get(name, missing)
@@ -244,10 +252,12 @@ def _trytosolveit_resolve():
                 text = repr(value)
             except Exception:
                 text = "<unrepresentable>"
+            if len(text) > limit:
+                text = text[:limit] + {marker}
             values[name] = text
             continue
         try:
-            sig = inspect.signature(value)
+            sig = _inspect.signature(value)
         except (TypeError, ValueError):
             continue
         props, required = {{}}, []
@@ -255,27 +265,46 @@ def _trytosolveit_resolve():
             if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
                 continue
             props[p.name] = {{"type": types.get(p.annotation, "string")}}
-            if p.default is inspect.Parameter.empty:
+            if p.default is _inspect.Parameter.empty:
                 required.append(p.name)
-        doc = inspect.getdoc(value) or ""
+        doc = _inspect.getdoc(value) or ""
         tools.append({{
             "name": name,
             "description": doc.splitlines()[0] if doc else "",
             "parameters": {{"type": "object", "properties": props,
                             "required": required, "additionalProperties": True}},
         }})
-    print(json.dumps({{"tools": tools, "values": values}}))
-_trytosolveit_resolve()
+    return {{"tools": tools, "values": values}}
+try:
+    print(_json.dumps(_trytosolveit_resolve()))
+finally:
+    for _trytosolveit_name in (
+        "_trytosolveit_resolve", "_inspect", "_json", "_trytosolveit_name",
+    ):
+        globals().pop(_trytosolveit_name, None)
 """
 
 
-def _call_code(name: str, arguments: dict) -> str:
+def _call_code(name: str, arguments: dict, max_output: int = MAX_TOOL_OUTPUT) -> str:
     raw = json.dumps(arguments)
+    marker = json.dumps(TRUNCATED)
     return (
-        "import json as _json\n"
+        "import inspect as _inspect, json as _json\n"
         f"_trytosolveit_args = _json.loads({raw!r})\n"
-        f"_trytosolveit_out = {name}(**_trytosolveit_args)\n"
-        "print(repr(_trytosolveit_out))\n"
+        "try:\n"
+        f"    _trytosolveit_result = {name}(**_trytosolveit_args)\n"
+        "    if _inspect.isawaitable(_trytosolveit_result):\n"
+        "        _trytosolveit_result = await _trytosolveit_result\n"
+        "    _trytosolveit_text = repr(_trytosolveit_result)\n"
+        f"    if len(_trytosolveit_text) > {max_output}:\n"
+        f"        _trytosolveit_text = _trytosolveit_text[:{max_output}] + {marker}\n"
+        "    print(_trytosolveit_text)\n"
+        "finally:\n"
+        "    for _trytosolveit_name in (\n"
+        '        "_trytosolveit_args", "_trytosolveit_result", "_trytosolveit_text",\n'
+        '        "_inspect", "_json", "_trytosolveit_name",\n'
+        "    ):\n"
+        "        globals().pop(_trytosolveit_name, None)\n"
     )
 
 
@@ -284,6 +313,10 @@ class Kernel:
 
     Prompt cells never run in the kernel, but the functions they mention were
     defined there, so tools are resolved and called through it.
+
+    There is no kernel_info handshake on connect: the kernel answers shell
+    messages one at a time, so on a busy notebook it would queue behind the
+    running cell and fail before the tool even ran.
     """
 
     def __init__(self, connection_file: str):
@@ -294,7 +327,6 @@ class Kernel:
         try:
             self._client.load_connection_file(self.connection_file)
             self._client.start_channels()
-            await self._client.wait_for_ready(timeout=15)
         except Exception as exc:  # noqa: BLE001 - surfaced to the user
             self._client.stop_channels()
             raise ToolError(f"cannot reach the notebook kernel: {exc}") from exc
@@ -303,30 +335,51 @@ class Kernel:
     async def __aexit__(self, *exc) -> None:
         self._client.stop_channels()
 
-    async def _run(self, code: str, timeout: float) -> str:
+    async def _run(self, code: str, timeout: float, max_chars: int) -> str:
         msg_id = self._client.execute(code, store_history=False)
-        parts = []
+        parts: list[str] = []
+        size = 0
+        truncated = False
         try:
             while True:
                 msg = await self._client.get_iopub_msg(timeout=timeout)
                 if msg["parent_header"].get("msg_id") != msg_id:
                     continue
                 kind, body = msg["msg_type"], msg["content"]
+                text = ""
                 if kind == "stream":
-                    parts.append(body.get("text", ""))
+                    text = body.get("text", "")
                 elif kind in ("execute_result", "display_data"):
-                    parts.append((body.get("data") or {}).get("text/plain", ""))
+                    text = (body.get("data") or {}).get("text/plain", "")
                 elif kind == "error":
-                    parts.append(f"{body.get('ename')}: {body.get('evalue')}")
+                    text = f"{body.get('ename')}: {body.get('evalue')}"
                 elif kind == "status" and body.get("execution_state") == "idle":
                     break
+                if text:
+                    room = max_chars - size
+                    if room <= 0:
+                        truncated = True
+                        continue
+                    piece = text[:room]
+                    parts.append(piece)
+                    size += len(piece)
+                    if len(piece) < len(text):
+                        truncated = True
         except TimeoutError as exc:
-            raise ToolError(f"the kernel did not answer within {timeout:.0f}s") from exc
-        return "".join(parts).strip()
+            raise ToolError(
+                f"the kernel did not answer within {timeout:.0f}s; it may be "
+                "busy with a cell, and the tool call may still be queued or running"
+            ) from exc
+        result = "".join(parts).strip()
+        if truncated:
+            result = result[:max_chars] + TRUNCATED
+        return result
 
     async def resolve(self, names: list[str], timeout: float) -> tuple[list[dict], dict[str, str]]:
         """Tool schemas for the callables, repr for the other names."""
-        text = await self._run(_resolve_code(names), timeout)
+        # Room for every value's capped repr, with JSON escaping headroom.
+        room = len(names) * (4 * MAX_VALUE_CHARS + 1_000) + 2_000
+        text = await self._run(_resolve_code(names), timeout, room)
         for line in reversed(text.splitlines()):
             try:
                 data = json.loads(line)
@@ -343,14 +396,18 @@ class Kernel:
                     if isinstance(name, str) and isinstance(value, str)
                 }
                 return tools, values
-        raise ToolError("could not read names from the kernel")
+        raise ToolError(
+            f"could not read names from the kernel: {text[:300] or 'no output'}"
+        )
 
     async def call(self, name: str, arguments: dict, timeout: float) -> str:
         """Run one tool; failures come back as text for the model to read."""
         if not name.isidentifier():
             return f"error: unknown tool {name!r}"
         try:
-            text = await self._run(_call_code(name, arguments), timeout)
+            text = await self._run(
+                _call_code(name, arguments), timeout, MAX_TOOL_OUTPUT
+            )
         except ToolError as exc:
             return f"error: {exc}"
         return text or "(no output)"

@@ -1,5 +1,7 @@
 """Tool helpers that do not need a running kernel."""
 
+import ast
+
 from trytosolveit.tools import _call_code, _resolve_code, mentioned, tool_names
 
 
@@ -18,8 +20,33 @@ def test_generated_resolve_code_compiles():
 
 def test_generated_call_code_compiles_and_escapes():
     code = _call_code("add", {"a": 1, "text": "it's \"quoted\""})
-    compile(code, "<call>", "exec")
+    # The call may await a coroutine at top level, which IPython allows.
+    compile(code, "<call>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
     assert "add(**" in code
+
+
+def test_generated_call_code_awaits_async_tools():
+    code = _call_code("slow_add", {"a": 1})
+    assert "isawaitable" in code
+    assert "await _trytosolveit_result" in code
+
+
+def test_generated_call_code_cleans_up_its_names():
+    code = _call_code("add", {})
+    assert "_trytosolveit_args" in code
+    assert "globals().pop" in code
+
+
+def test_generated_code_caps_large_outputs():
+    resolve = _resolve_code(["x"], max_value_chars=123)
+    compile(resolve, "<resolve>", "exec")
+    assert "limit = 123" in resolve
+    assert "truncated" in resolve
+
+    call = _call_code("add", {}, max_output=456)
+    compile(call, "<call>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    assert "> 456" in call
+    assert "truncated" in call
 
 
 def cell(cell_id, source, cell_type="markdown", **ai):

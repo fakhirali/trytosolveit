@@ -168,7 +168,7 @@ def apply_saved(cfg: TryToSolveItConfig) -> None:
 
 
 class PromptHandler(APIHandler):
-    async def _kernel_id(self, path: str) -> str | None:
+    async def _kernel(self, path: str) -> dict | None:
         """The kernel running the notebook, if any."""
         target = path.strip("/")
         for session in await self.session_manager.list_sessions():
@@ -176,8 +176,20 @@ class PromptHandler(APIHandler):
                 continue
             kernel = session.get("kernel") or {}
             if kernel.get("id") and kernel.get("execution_state") != "dead":
-                return kernel["id"]
+                return kernel
         return None
+
+    def _is_python(self, kernel: dict) -> bool:
+        """Whether the kernel understands the Python code tools are run with."""
+        specs = self.settings.get("kernel_spec_manager")
+        name = kernel.get("name")
+        if specs is None or not name:
+            return False
+        try:
+            spec = specs.get_kernel_spec(name)
+        except Exception:  # noqa: BLE001 - an unknown spec means no tools
+            return False
+        return (spec.language or "").lower().startswith("python")
 
     @web.authenticated
     async def post(self) -> None:
@@ -215,11 +227,14 @@ class PromptHandler(APIHandler):
         # Backticked names above this prompt: callables become tools, other
         # values are pinned into the context where they are mentioned.
         names = tool_names(content, cell_id)
-        kernel_id = await self._kernel_id(path) if names else None
-        if names and kernel_id is None:
+        kernel = await self._kernel(path) if names else None
+        if names and kernel is None:
             raise web.HTTPError(
                 400, f"cannot use names {names}: the notebook has no running kernel"
             )
+        # The resolution code is Python, so other kernels get no notebook tools.
+        if kernel is not None and not self._is_python(kernel):
+            names, kernel = [], None
 
         key = api_key(cfg)
         if not key:
@@ -245,18 +260,23 @@ class PromptHandler(APIHandler):
         )
 
         try:
-            if kernel_id is None:
-                if names:
-                    raise web.HTTPError(
-                        400, f"cannot use names {names}: the notebook has no running kernel"
-                    )
+            if kernel is None:
                 await self._stream(messages, model_config, TEXT_TOOLS, None, cfg)
             else:
-                kernel_manager = self.kernel_manager.get_kernel(kernel_id)
-                async with Kernel(kernel_manager.connection_file) as kernel:
+                try:
+                    kernel_manager = self.kernel_manager.get_kernel(kernel["id"])
+                except KeyError:
+                    raise web.HTTPError(
+                        400, f"cannot use names {names}: the notebook's kernel is not running"
+                    )
+                if not await kernel_manager.is_alive():
+                    raise web.HTTPError(
+                        400, f"cannot use names {names}: the notebook's kernel is not running"
+                    )
+                async with Kernel(kernel_manager.connection_file) as client:
                     tools = list(TEXT_TOOLS)
                     if names:
-                        notebook_tools, values = await kernel.resolve(
+                        notebook_tools, values = await client.resolve(
                             names, cfg.tool_timeout
                         )
                         tools += notebook_tools
@@ -268,7 +288,7 @@ class PromptHandler(APIHandler):
                                 values,
                                 today=date.today().isoformat(),
                             )
-                    await self._stream(messages, model_config, tools, kernel, cfg)
+                    await self._stream(messages, model_config, tools, client, cfg)
         except ToolError as exc:
             self.set_status(502)
             self.finish(json.dumps({"message": str(exc)}))
