@@ -117,7 +117,6 @@ def test_thinking_and_tool_events_are_ordered_and_reasoning_is_passed_back(
         return "3"
 
     cfg = provider.ModelConfig(
-        provider="openai",
         base_url="https://example.test/v1",
         model="test-model",
         api_key="key",
@@ -164,3 +163,29 @@ def test_thinking_and_tool_events_are_ordered_and_reasoning_is_passed_back(
     assert assistant["reasoning_content"] == "Think more."
     assert assistant["tool_calls"][0]["function"]["name"] == "add"
     assert payloads[1]["messages"][-1]["role"] == "tool"
+    for payload in payloads:
+        assert "temperature" not in payload
+        assert "max_tokens" not in payload
+        assert "reasoning_effort" not in payload
+
+
+def test_reasoning_effort_is_sent_for_openai_compatible(monkeypatch):
+    payloads = fake_client(
+        monkeypatch,
+        [[line(delta_chunk({"content": "Done."})), "data: [DONE]"]],
+    )
+    cfg = provider.ModelConfig(
+        base_url="https://example.test/v1",
+        model="test-model",
+        api_key="key",
+        reasoning_effort="high",
+    )
+    collect(
+        provider.stream(
+            [{"role": "user", "content": "hi"}],
+            cfg,
+        )
+    )
+    assert payloads[0]["reasoning_effort"] == "high"
+    assert "temperature" not in payloads[0]
+    assert "max_tokens" not in payloads[0]

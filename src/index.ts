@@ -49,9 +49,9 @@ interface ToolCallInfo {
 
 /** What the server tells the browser about the saved model settings. */
 interface ConfigInfo {
-  provider: string;
   base_url: string;
   model: string;
+  reasoning_effort: string;
   api_key_set: boolean;
   config_path: string;
 }
@@ -79,13 +79,13 @@ async function readConfig(): Promise<ConfigInfo> {
 let modelListId = 0;
 
 /**
- * The settings form: provider, endpoint, model and key, stored on the server
- * rather than in the notebook or the browser.
+ * The settings form: endpoint, model, thinking level and key, stored on the
+ * server rather than in the notebook or the browser.
  */
 class SettingsForm extends Widget {
-  private readonly _provider = document.createElement('select');
   private readonly _baseUrl = document.createElement('input');
   private readonly _model = document.createElement('input');
+  private readonly _effort = document.createElement('select');
   private readonly _key = document.createElement('input');
   private readonly _models = document.createElement('datalist');
   private readonly _note = document.createElement('div');
@@ -120,20 +120,8 @@ class SettingsForm extends Widget {
       grid.appendChild(cell);
     };
 
-    for (const [value, label] of [
-      ['openai', 'OpenAI-compatible'],
-      ['anthropic', 'Anthropic']
-    ] as const) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      this._provider.appendChild(option);
-    }
-    this._provider.value = info.provider === 'anthropic' ? 'anthropic' : 'openai';
-
     this._baseUrl.type = 'url';
-    this._baseUrl.value =
-      info.provider === 'anthropic' ? '' : info.base_url;
+    this._baseUrl.value = info.base_url;
     this._baseUrl.placeholder = 'https://api.openai.com/v1';
     this._baseUrl.spellcheck = false;
 
@@ -144,6 +132,23 @@ class SettingsForm extends Widget {
 
     this._models.id = `trytosolveit-models-${++modelListId}`;
     this._model.setAttribute('list', this._models.id);
+
+    for (const [value, label] of [
+      ['', 'Default'],
+      ['none', 'None'],
+      ['minimal', 'Minimal'],
+      ['low', 'Low'],
+      ['medium', 'Medium'],
+      ['high', 'High'],
+      ['xhigh', 'Extra high'],
+      ['max', 'Max']
+    ] as const) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      this._effort.appendChild(option);
+    }
+    this._effort.value = info.reasoning_effort || '';
 
     const modelRow = document.createElement('div');
     modelRow.className = 'trytosolveit-form-row';
@@ -167,13 +172,13 @@ class SettingsForm extends Widget {
       ? '••••••••  saved — leave blank to keep it'
       : 'paste your API key';
 
-    add(
-      'Provider',
-      this._provider,
-      'Use Anthropic for a Claude key, OpenAI-compatible for everything else.'
-    );
     add('Base URL', this._baseUrl, 'The provider API root, ending at /v1.');
     add('Model', modelRow, 'Name the model this key may call.');
+    add(
+      'Thinking',
+      this._effort,
+      'Reasoning effort. Default uses whatever the provider picks.'
+    );
     add(
       'API key',
       this._key,
@@ -183,15 +188,12 @@ class SettingsForm extends Widget {
     this._note.className = 'trytosolveit-form-note';
     this.node.appendChild(this._note);
     this._say(`Saved in ${info.config_path} (mode 600).`);
-
-    this._provider.addEventListener('change', () => this._syncProvider());
-    this._syncProvider();
   }
 
   value(): Record<string, string> {
     const values: Record<string, string> = {
-      provider: this._provider.value,
-      model: this._model.value.trim()
+      model: this._model.value.trim(),
+      reasoning_effort: this._effort.value
     };
     const baseUrl = this._baseUrl.value.trim();
     if (baseUrl) {
@@ -202,16 +204,6 @@ class SettingsForm extends Widget {
       values.api_key = key;
     }
     return values;
-  }
-
-  private _syncProvider(): void {
-    const anthropic = this._provider.value === 'anthropic';
-    this._baseUrl.disabled = anthropic;
-    if (anthropic) {
-      this._baseUrl.placeholder = 'https://api.anthropic.com (fixed)';
-    } else if (!this._baseUrl.value) {
-      this._baseUrl.placeholder = 'https://api.openai.com/v1';
-    }
   }
 
   private _say(text: string, error = false): void {

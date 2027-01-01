@@ -9,7 +9,7 @@ from datetime import date
 from jupyter_server.base.handlers import APIHandler
 from jupyter_server.utils import url_path_join
 from tornado import web
-from traitlets import Float, Int, Unicode, default
+from traitlets import Float, Unicode, default
 from traitlets.config import Configurable
 
 from . import config as ai_config
@@ -88,27 +88,21 @@ Style:
 
 
 class TryToSolveItConfig(Configurable):
-    provider = Unicode(
-        help="openai (any OpenAI-compatible endpoint) or anthropic",
-        config=True,
-    )
     base_url = Unicode(
-        help="API root for the openai provider",
+        help="API root of the OpenAI-compatible endpoint",
         config=True,
     )
     model = Unicode(help="Model name to ask for", config=True)
     api_key = Unicode(help="Key sent to the provider", config=True)
     system_prompt = Unicode(DEFAULT_SYSTEM_PROMPT, config=True)
-    temperature = Float(0.2, config=True)
-    max_tokens = Int(8192, config=True)
+    reasoning_effort = Unicode(
+        help="Thinking level sent to the model; empty uses the provider default",
+        config=True,
+    )
     timeout = Float(120.0, config=True)
     tool_timeout = Float(60.0, config=True)
 
     # Read at instance time, not import time, so a test can set the variable.
-    @default("provider")
-    def _provider_default(self) -> str:
-        return os.environ.get("TRYTOSOLVEIT_PROVIDER", "openai")
-
     @default("base_url")
     def _base_url_default(self) -> str:
         return os.environ.get(
@@ -123,26 +117,27 @@ class TryToSolveItConfig(Configurable):
     def _api_key_default(self) -> str:
         return os.environ.get("TRYTOSOLVEIT_API_KEY", "")
 
+    @default("reasoning_effort")
+    def _reasoning_effort_default(self) -> str:
+        return os.environ.get("TRYTOSOLVEIT_REASONING_EFFORT", "")
+
 
 # Environment variables that override the saved form settings, so deploys and
 # tests can pin a model without touching the user's file.
 ENV_KEYS = {
-    "provider": "TRYTOSOLVEIT_PROVIDER",
     "base_url": "TRYTOSOLVEIT_BASE_URL",
     "model": "TRYTOSOLVEIT_MODEL",
     "api_key": "TRYTOSOLVEIT_API_KEY",
+    "reasoning_effort": "TRYTOSOLVEIT_REASONING_EFFORT",
 }
 
 
 def api_key(cfg: TryToSolveItConfig) -> str:
-    """The key to send: saved setting, then the environment, then provider kit."""
-    env_key = (
-        "ANTHROPIC_API_KEY" if cfg.provider == "anthropic" else "OPENCODE_API_KEY"
-    )
+    """The key to send: saved setting, then the environment."""
     return (
         cfg.api_key
         or os.environ.get("TRYTOSOLVEIT_API_KEY", "")
-        or os.environ.get(env_key, "")
+        or os.environ.get("OPENCODE_API_KEY", "")
         or os.environ.get("OPENAI_API_KEY", "")
     )
 
@@ -150,9 +145,9 @@ def api_key(cfg: TryToSolveItConfig) -> str:
 def public_config(cfg: TryToSolveItConfig) -> dict:
     """Settings the browser may see. The key itself never leaves the server."""
     return {
-        "provider": cfg.provider,
         "base_url": cfg.base_url,
         "model": cfg.model,
+        "reasoning_effort": cfg.reasoning_effort,
         "api_key_set": bool(api_key(cfg)),
         "config_path": str(ai_config.config_path()),
     }
@@ -242,12 +237,10 @@ class PromptHandler(APIHandler):
             return
 
         model_config = ModelConfig(
-            provider=cfg.provider,
             base_url=cfg.base_url,
             model=body.get("model") or cfg.model,
             api_key=key,
-            temperature=cfg.temperature,
-            max_tokens=cfg.max_tokens,
+            reasoning_effort=cfg.reasoning_effort,
             timeout=cfg.timeout,
         )
 
@@ -326,7 +319,12 @@ class ConfigHandler(APIHandler):
             raise web.HTTPError(400, "request body must be a JSON object")
 
         updates: dict[str, str] = {}
-        for name in ("provider", "base_url", "model", "api_key"):
+        for name in (
+            "base_url",
+            "model",
+            "api_key",
+            "reasoning_effort",
+        ):
             if name not in body:
                 continue
             value = body[name]
@@ -334,9 +332,6 @@ class ConfigHandler(APIHandler):
                 raise web.HTTPError(400, f"{name} must be a string")
             updates[name] = value.strip()
 
-        provider = updates.get("provider", cfg.provider)
-        if provider not in ("openai", "anthropic"):
-            raise web.HTTPError(400, "provider must be 'openai' or 'anthropic'")
         if "base_url" in updates:
             url = updates["base_url"]
             if not url.startswith(("https://", "http://")):
@@ -377,7 +372,6 @@ class ModelsHandler(APIHandler):
             return
 
         probe = ModelConfig(
-            provider=body.get("provider") or cfg.provider,
             base_url=body.get("base_url") or cfg.base_url,
             model=body.get("model") or cfg.model,
             api_key=key,

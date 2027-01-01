@@ -25,10 +25,11 @@ jlpm are not needed to install or run it. A small tour is in
 
 ## Use
 
-The first prompt asks for the model: provider, endpoint, model and API key. The
-same form opens from the settings button on the notebook toolbar, from the cell
-context menu, and from **TryToSolveIt: Set up model and key** in the command
-palette. Nothing else has to be configured, and there is no launcher script.
+The first prompt asks for the model: endpoint, model, thinking level and API
+key. The same form opens from the settings button on the notebook toolbar, from
+the cell context menu, and from **TryToSolveIt: Set up model and key** in the
+command palette. Nothing else has to be configured, and there is no launcher
+script.
 
 Settings are stored on the server, not in the notebook or the browser:
 
@@ -47,11 +48,15 @@ another provider. `Load list` asks the provider which models the key can call.
 Deployments can still pin everything, and their values win over the form:
 
 ```python
-c.TryToSolveItConfig.provider = "openai"                # or "anthropic"
 c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
 c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
+c.TryToSolveItConfig.reasoning_effort = ""              # or TRYTOSOLVEIT_REASONING_EFFORT
 c.TryToSolveItConfig.api_key = ""                       # or TRYTOSOLVEIT_API_KEY
 ```
+
+Temperature and max tokens are not sent, so each model uses its own defaults.
+The thinking level is sent as `reasoning_effort`; leave it on Default to omit
+it.
 
 Order, strongest first: Jupyter config, `TRYTOSOLVEIT_*` / provider environment
 variables, the saved form settings, the built-in defaults.

@@ -10,10 +10,10 @@ from trytosolveit import config
 from trytosolveit.app import TryToSolveItConfig, apply_saved
 
 ENV = (
-    "TRYTOSOLVEIT_PROVIDER",
     "TRYTOSOLVEIT_BASE_URL",
     "TRYTOSOLVEIT_MODEL",
     "TRYTOSOLVEIT_API_KEY",
+    "TRYTOSOLVEIT_REASONING_EFFORT",
 )
 
 
@@ -26,7 +26,7 @@ def cfgdir(tmp_path, monkeypatch):
 
 
 def test_save_creates_a_private_file(cfgdir):
-    config.save({"provider": "openai", "api_key": "sk-1"})
+    config.save({"base_url": "https://example.test/v1", "api_key": "sk-1"})
     path = config.config_path()
     assert path == cfgdir / "config.json"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
@@ -40,7 +40,7 @@ def test_save_merges_with_what_is_there(cfgdir):
 
 
 def test_unknown_fields_and_wrong_types_are_dropped(cfgdir):
-    config.save({"model": "large", "extra": "ignored", "provider": 3})
+    config.save({"model": "large", "extra": "ignored", "api_key": 3})
     assert config.load() == {"model": "large"}
 
 
@@ -63,6 +63,18 @@ def test_environment_beats_the_saved_file(cfgdir, monkeypatch):
     cfg = TryToSolveItConfig()
     apply_saved(cfg)
     assert cfg.model == "env-model"
+
+
+def test_reasoning_effort_round_trips_through_saved_file(cfgdir, monkeypatch):
+    config.save({"reasoning_effort": "high"})
+    cfg = TryToSolveItConfig()
+    apply_saved(cfg)
+    assert cfg.reasoning_effort == "high"
+
+    monkeypatch.setenv("TRYTOSOLVEIT_REASONING_EFFORT", "low")
+    cfg = TryToSolveItConfig()
+    apply_saved(cfg)
+    assert cfg.reasoning_effort == "low"
 
 
 def test_jupyter_config_beats_the_saved_file(cfgdir):

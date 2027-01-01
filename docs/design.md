@@ -3,7 +3,7 @@
 Decisions (2026-12-09):
 
 - Interface: **prompt cells inside a normal `.ipynb`** (not a chat panel, not a new document type).
-- Backend: **direct model API** from the Jupyter server (OpenAI-compatible or Anthropic).
+- Backend: **direct model API** from the Jupyter server (OpenAI-compatible).
 
 ## What we are copying from Solveit
 
@@ -204,7 +204,7 @@ output metadata:
 ## Why direct model API
 
 - No agent CLI/ACP adapter to install; works with OpenAI, OpenRouter, vLLM,
-  Ollama, LiteLLM, and Anthropic.
+  Ollama and LiteLLM.
 - The context is ours to shape — which is the point of the Solveit model
   ("AI sees everything above"), rather than delegating tool-loop decisions.
 - Trade-off: the model never gets the file system or a shell; its tools are
@@ -227,12 +227,16 @@ Errors before the first event are a JSON `502`; errors mid-stream are an
 Configuration (`jupyter_server_config.py` or env):
 
 ```python
-c.TryToSolveItConfig.provider = "openai"  # or "anthropic"
 c.TryToSolveItConfig.base_url = "https://opencode.ai/inference/go/openai/v1"
 c.TryToSolveItConfig.model = "deepseek-v4.1-flash"
+c.TryToSolveItConfig.reasoning_effort = ""  # or $TRYTOSOLVEIT_REASONING_EFFORT
 c.TryToSolveItConfig.api_key = ""         # or $TRYTOSOLVEIT_API_KEY
 c.TryToSolveItConfig.tool_timeout = 60.0
 ```
+
+Temperature and `max_tokens` are omitted from requests so models use their
+defaults. A non-empty `reasoning_effort` (`none`, `minimal`, `low`, `medium`,
+`high`, `xhigh`, `max`) is sent as `reasoning_effort`.
 
 OpenCode's gateway is routed per session and rejects requests without an
 `x-opencode-session` header, so the client adds one whenever the base URL is on
@@ -283,7 +287,7 @@ All four menu commands are also in the command palette under **TryToSolveIt**.
 
 ## Roadmap
 
-1. **v0.1** — server extension + prompt/reply loop, OpenAI-compatible + Anthropic.
+1. **v0.1** — server extension + prompt/reply loop, OpenAI-compatible.
    *Done.*
 2. **v0.2** — answers as the prompt cell's output; run paths routed through the
    AI executor (Run All and Restart & Run All later changed to skip prompts).

@@ -17,7 +17,7 @@ from pathlib import Path
 FILENAME = "config.json"
 
 # The fields the form can set. Anything else in the file is ignored.
-FIELDS = ("provider", "base_url", "model", "api_key")
+FIELDS = ("base_url", "model", "api_key", "reasoning_effort")
 
 
 def config_dir() -> Path:

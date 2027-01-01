@@ -1,9 +1,9 @@
-"""Minimal model client: OpenAI-compatible streaming, or Anthropic."""
+"""Minimal model client: OpenAI-compatible streaming."""
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import AsyncIterator
 
 import httpx
@@ -20,29 +20,11 @@ class ProviderError(RuntimeError):
 
 @dataclass
 class ModelConfig:
-    provider: str = "openai"  # "openai" | "anthropic"
     base_url: str = "https://opencode.ai/inference/go/openai/v1"
     model: str = "deepseek-v4.1-flash"
     api_key: str = ""
-    temperature: float = 0.2
-    max_tokens: int = 8192
+    reasoning_effort: str = ""
     timeout: float = 120.0
-
-
-@dataclass
-class ToolCall:
-    name: str
-    arguments: dict
-    result: str
-
-
-@dataclass
-class Completion:
-    text: str
-    model: str
-    usage: dict
-    tool_calls: list[ToolCall] = field(default_factory=list)
-    thinking: str = ""
 
 
 def _url(base: str, path: str) -> str:
@@ -59,30 +41,10 @@ def _headers(cfg: ModelConfig) -> dict:
     return headers
 
 
-async def _post(url: str, payload: dict, headers: dict, timeout: float) -> dict:
-    try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(url, json=payload, headers=headers)
-    except httpx.HTTPError as exc:
-        raise ProviderError(f"could not reach {url}: {exc}") from exc
-
-    if resp.status_code >= 400:
-        raise ProviderError(f"model error ({resp.status_code}): {resp.text[:500]}")
-    return resp.json()
-
-
 async def list_models(cfg: ModelConfig) -> list[str]:
     """Model ids the provider reports, for the settings form's suggestions."""
-    if cfg.provider == "anthropic":
-        url = "https://api.anthropic.com/v1/models"
-        headers = {
-            "Content-Type": "application/json",
-            "anthropic-version": "2023-06-01",
-            "x-api-key": cfg.api_key,
-        }
-    else:
-        url = _url(cfg.base_url, "models")
-        headers = _headers(cfg)
+    url = _url(cfg.base_url, "models")
+    headers = _headers(cfg)
 
     try:
         async with httpx.AsyncClient(timeout=cfg.timeout) as client:
@@ -113,22 +75,6 @@ async def stream(
     arguments, "tool_result" carries what it returned, and "done" carries the
     final model name and the tool calls that ran.
     """
-    if cfg.provider == "anthropic":
-        result = await _anthropic(messages, cfg, tools, run_tool)
-        if result.thinking:
-            yield {"type": "thinking", "text": result.thinking}
-        if result.text:
-            yield {"type": "text", "text": result.text}
-        yield {
-            "type": "done",
-            "model": result.model,
-            "tools": [
-                {"name": c.name, "arguments": c.arguments, "result": c.result}
-                for c in result.tool_calls
-            ],
-        }
-        return
-
     async for event in _openai_stream(messages, cfg, tools, run_tool):
         yield event
 
@@ -147,10 +93,10 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
         payload = {
             "model": cfg.model,
             "messages": convo,
-            "temperature": cfg.temperature,
-            "max_tokens": cfg.max_tokens,
             "stream": True,
         }
+        if cfg.reasoning_effort:
+            payload["reasoning_effort"] = cfg.reasoning_effort
         if tools:
             payload["tools"] = [{"type": "function", "function": t} for t in tools]
 
@@ -257,65 +203,3 @@ async def _openai_stream(messages, cfg, tools, run_tool) -> AsyncIterator[dict]:
             convo.append(
                 {"role": "tool", "tool_call_id": call["id"], "content": result}
             )
-
-
-async def _anthropic(messages, cfg, tools, run_tool) -> Completion:
-    system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
-    convo = [dict(m) for m in messages if m["role"] != "system"]
-    if tools:
-        system += TOOL_NOTE
-
-    headers = {
-        "Content-Type": "application/json",
-        "anthropic-version": "2023-06-01",
-        "x-api-key": cfg.api_key,
-    }
-
-    calls: list[ToolCall] = []
-    thoughts: list[str] = []
-    text, data = "", None
-    while True:
-        payload = {
-            "model": cfg.model,
-            "max_tokens": cfg.max_tokens,
-            "temperature": cfg.temperature,
-            "system": system,
-            "messages": convo,
-        }
-        if tools:
-            payload["tools"] = [
-                {
-                    "name": t["name"],
-                    "description": t.get("description", ""),
-                    "input_schema": t["parameters"],
-                }
-                for t in tools
-            ]
-        data = await _post("https://api.anthropic.com/v1/messages", payload, headers, cfg.timeout)
-        blocks = data.get("content") or []
-        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
-        thoughts.extend(
-            b.get("thinking", "") for b in blocks if b.get("type") == "thinking"
-        )
-        uses = [b for b in blocks if b.get("type") == "tool_use"]
-        if not uses or run_tool is None:
-            break
-
-        convo.append({"role": "assistant", "content": blocks})
-        results = []
-        for use in uses:
-            arguments = use.get("input") or {}
-            result = await run_tool(use["name"], arguments)
-            calls.append(ToolCall(use["name"], arguments, result))
-            results.append(
-                {"type": "tool_result", "tool_use_id": use["id"], "content": result}
-            )
-        convo.append({"role": "user", "content": results})
-
-    return Completion(
-        text,
-        data.get("model", cfg.model),
-        data.get("usage", {}),
-        calls,
-        "".join(thoughts),
-    )

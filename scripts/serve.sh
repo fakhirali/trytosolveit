@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Optional dev launcher: serve this checkout with the OpenCode Go model.
 #
-# Not needed to use the extension. Users set provider, model and key in the
-# settings form (toolbar button, or "TryToSolveIt: Set up model and key"),
-# which is stored in ~/.config/trytosolveit/config.json. This script exists
-# for development: it uses the repo as root dir, disables the token, and reads
-# a key from TRYTOSOLVEIT_API_KEY, OPENCODE_API_KEY, a key file at
+# Not needed to use the extension. Users set endpoint, model, thinking level
+# and key in the settings form (toolbar button, or "TryToSolveIt: Set up model
+# and key"), which is stored in ~/.config/trytosolveit/config.json. This script
+# exists for development: it uses the repo as root dir, disables the token, and
+# reads a key from TRYTOSOLVEIT_API_KEY, OPENCODE_API_KEY, a key file at
 # ~/.config/trytosolveit/key, or the signed-in OpenCode desktop app.
 # Any other TRYTOSOLVEIT_* variable can be set before running this script.
 set -euo pipefail
@@ -43,7 +43,6 @@ finally:
 EOF
 }
 
-export TRYTOSOLVEIT_PROVIDER=${TRYTOSOLVEIT_PROVIDER:-openai}
 export TRYTOSOLVEIT_BASE_URL=${TRYTOSOLVEIT_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
 export TRYTOSOLVEIT_MODEL=${TRYTOSOLVEIT_MODEL:-deepseek-v4.1-flash}
 keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/trytosolveit/key"
