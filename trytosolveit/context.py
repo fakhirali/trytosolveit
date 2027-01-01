@@ -105,12 +105,12 @@ def build_messages(
     if not prompt:
         raise ValueError(f"prompt cell {cell_id!r} is empty")
 
-    blocks = [
-        block
-        for c in cells[:index]
-        for block in [_block(c, values)]
-        if block
-    ]
+    blocks = []
+    for i, c in enumerate(cells[:index]):
+        block = _block(c, values)
+        if block:
+            kind, _, body = block.partition("\n")
+            blocks.append(f"[cell {i}: {kind.strip('[]')}]\n{body}")
     transcript = "\n\n".join(blocks)
     content = f"{transcript}\n\n---\n\n{prompt}" if transcript else prompt
     extra = _values(prompt, values)

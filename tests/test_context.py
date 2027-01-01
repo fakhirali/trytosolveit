@@ -37,8 +37,8 @@ def test_includes_notes_code_and_outputs():
     [system, user] = build_messages(nb, "p", "Be brief.")
 
     assert system["content"] == "Be brief."
-    assert "[note]\nSome notes" in user["content"]
-    assert "[code]" in user["content"]
+    assert "[cell 0: note]\nSome notes" in user["content"]
+    assert "[cell 1: code]" in user["content"]
     assert "[output]" in user["content"]
     assert user["content"].endswith("What does this do?")
 
@@ -66,6 +66,20 @@ def test_cells_after_the_prompt_are_ignored():
     nb = notebook(make_prompt(), cell("after", "markdown", "later"))
     user = build_messages(nb, "p", "s")[1]["content"]
     assert "later" not in user
+
+
+def test_cells_are_labelled_with_their_zero_based_position():
+    nb = notebook(
+        cell("a", "markdown", "first"),
+        cell("b", "markdown", "skipped", {"skipped": True}),
+        cell("c", "code", "x = 1"),
+        make_prompt(),
+    )
+    user = build_messages(nb, "p", "s")[1]["content"]
+
+    assert "[cell 0: note]\nfirst" in user
+    assert "[cell 1" not in user
+    assert "[cell 2: code]\n```python\nx = 1\n```" in user
 
 
 def test_rejects_non_prompt_cell():
@@ -99,7 +113,7 @@ def test_earlier_prompt_answers_are_in_context():
     )
     user = build_messages(nb, "p", "s")[1]["content"]
 
-    assert "[prompt]\nFirst question" in user
+    assert "[cell 0: prompt]\nFirst question" in user
     assert "[reply]\nFirst answer" in user
     assert user.endswith("Follow up")
 
@@ -143,7 +157,7 @@ def test_variable_values_appear_where_they_are_mentioned():
     )
     user = build_messages(nb, "p", "s", {"r": "2.5"})[1]["content"]
 
-    assert "[note]\nThe radius is `r`.\n[value]\nr = 2.5" in user
+    assert "[cell 0: note]\nThe radius is `r`.\n[value]\nr = 2.5" in user
     assert user.endswith("What is the area of `r` squared?\n\n[value]\nr = 2.5")
 
 
